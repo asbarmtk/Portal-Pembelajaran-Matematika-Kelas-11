@@ -3916,10 +3916,11 @@
       }
       
       async function clearAllTugasHistory() {
-        cachedEdits["tugas_history_xi"] = "[]";
-        await dbPut("edits", { key: "tugas_history_xi", value: "[]" });
+        if (!state.teacherMode) return;
+        cachedEdits["tugas_submissions_list"] = "[]";
+        await dbPut("edits", { key: "tugas_submissions_list", value: "[]" });
         renderTugasTab();
-        showToast("Seluruh riwayat pengumpulan tugas dibersihkan.", "🗑️");
+        showToast("Seluruh riwayat tugas telah dikosongkan.", "🗑️");
       }
 
       // =========================================================================
