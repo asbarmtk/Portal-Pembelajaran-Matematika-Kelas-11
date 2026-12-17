@@ -3598,169 +3598,173 @@
         }, 450);
       }
 
-      function generateAndDownloadDOCX(rawHtml, filename) {
-  const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = rawHtml;
-  wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
-
-  const fullDocHtml = `
-    <!DOCTYPE html>
-    <html><head><meta charset="utf-8" /><style>
-      body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; }
-      table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-      th, td { border: 1px solid #666; padding: 6px; }
-    </style></head><body>${wrapper.innerHTML}</body></html>
-  `;
-
-  if (window.htmlDocx && typeof window.htmlDocx.asBlob === "function") {
-    const blob = window.htmlDocx.asBlob(fullDocHtml);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${safeName}.docx`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`File "${safeName}.docx" berhasil diunduh (untuk Microsoft Word)!`, "📝");
-  }
-}
-
-      async function generateAndDownloadGoogleDocs(rawHtml, filename) {
-  const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-  showToast("Menyiapkan dokumen untuk Google Docs...", "⏳");
-
-  const tempContainer = document.createElement("div");
-  tempContainer.style.position = "fixed";
-  tempContainer.style.left = "-9999px";
-  tempContainer.style.top = "0";
-  tempContainer.style.width = "718px";
-  tempContainer.style.background = "#ffffff";
-  tempContainer.innerHTML = rawHtml;
-  tempContainer.querySelectorAll(".no-print").forEach(el => el.remove());
-  document.body.appendChild(tempContainer);
-
-  renderMathSafely(tempContainer);
-  if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  await new Promise(r => setTimeout(r, 400));
-
-  const mathNodes = Array.from(tempContainer.querySelectorAll(".katex-display, .katex")).filter(el => {
-    return !(el.classList.contains("katex") && el.closest(".katex-display"));
-  });
-
-  if (typeof window.html2canvas === "function") {
-    for (const node of mathNodes) {
-      try {
-        const isDisplay = node.classList.contains("katex-display");
-        const canvas = await window.html2canvas(node, {
-          scale: 2,
-          backgroundColor: "#ffffff",
-          logging: false
-        });
-        const img = document.createElement("img");
-        img.src = canvas.toDataURL("image/png");
-        const targetW = Math.round(canvas.width / 2);
-        const targetH = Math.round(canvas.height / 2);
-        img.setAttribute("width", targetW);
-        img.setAttribute("height", targetH);
-        img.style.width = targetW + "px";
-        img.style.height = targetH + "px";
-
-        if (isDisplay) {
-          const p = document.createElement("p");
-          p.setAttribute("align", "center");
-          p.style.textAlign = "center";
-          p.style.margin = "8px 0";
-          p.appendChild(img);
-          node.parentNode.replaceChild(p, node);
-        } else {
-          img.setAttribute("align", "absmiddle");
-          img.style.verticalAlign = "middle";
-          img.style.display = "inline";
-          node.parentNode.replaceChild(img, node);
+      // Helper: Ubah Kop Surat & Tanda Tangan menjadi Tabel agar rapi di MS Word & Google Docs
+      function formatKopDanTtdUntukWord(containerEl) {
+        const kop = containerEl.querySelector(".border-b-4");
+        if (kop) {
+          kop.outerHTML = `
+            <table style="width:100%; border-collapse:collapse; border:none; border-bottom:3px double #0b2952; margin-bottom:16px;">
+              <tr>
+                <td style="width:14%; border:none; text-align:center; vertical-align:middle; padding:6px;">
+                  <div style="background:#0b2952; color:#e5c14b; font-weight:bold; font-size:18pt; padding:8px; border:1px solid #e5c14b;">∑</div>
+                  <div style="font-size:7pt; font-weight:bold; color:#0b2952; margin-top:2px;">KELAS XI</div>
+                </td>
+                <td style="width:70%; border:none; text-align:center; vertical-align:middle; padding:6px;">
+                  <p style="margin:0; font-size:9pt; font-weight:bold; color:#103b75; text-transform:uppercase;">Pondok Pesantren Darul Aman Gombara</p>
+                  <h2 style="margin:2px 0; font-size:14pt; font-weight:bold; color:#071b36; text-transform:uppercase;">SMAS Buq'atun Mubarakah Makassar</h2>
+                  <p style="margin:0; font-size:9pt; color:#475569;">Perangkat Pembelajaran Kurikulum Merdeka • Mata Pelajaran Matematika Kelas XI (Fase F)</p>
+                </td>
+                <td style="width:16%; border:none; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155; padding:6px;">
+                  <strong>Tahun Ajaran</strong><br>2026 / 2027<br><strong>Kelas XI</strong>
+                </td>
+              </tr>
+            </table>
+          `;
         }
-      } catch (err) {
-        console.warn("Gagal mengonversi rumus:", err);
+
+        const sig = containerEl.querySelector(".mt-8.pt-4.border-t");
+        if (sig) {
+          sig.outerHTML = `
+            <table style="width:100%; border-collapse:collapse; border:none; margin-top:24px;">
+              <tr>
+                <td style="width:50%; border:none; text-align:left; vertical-align:top; font-size:10pt; padding-top:12px;">
+                  Mengetahui,<br>
+                  <strong>Kepala SMAS Buq'atun Mubarakah</strong>
+                  <br><br><br><br>
+                  <strong style="text-decoration:underline; color:#071b36;">Drs. Mashuri, M.Pd.</strong><br>
+                  <span style="font-size:9pt; color:#475569;">NIP. 196701311997021002</span>
+                </td>
+                <td style="width:50%; border:none; text-align:right; vertical-align:top; font-size:10pt; padding-top:12px;">
+                  Makassar, ..............2026<br>
+                  <strong>Guru Matematika</strong>
+                  <br><br><br><br>
+                  <strong style="text-decoration:underline; color:#071b36;">Asbar, S.Pd., Gr.</strong><br>
+                  <span style="font-size:9pt; color:#475569;">NUPTK. 8156769670130103</span>
+                </td>
+              </tr>
+            </table>
+          `;
+        }
       }
-    }
-  }
 
-  const kop = tempContainer.querySelector(".border-b-4");
-  if (kop) {
-    kop.outerHTML = `
-      <table style="width:100%; border-collapse:collapse; border:none; border-bottom:3px double #0b2952; margin-bottom:16px;">
-        <tr>
-          <td style="width:15%; border:none; text-align:center; vertical-align:middle; padding:6px;">
-            <div style="background:#0b2952; color:#e5c14b; font-weight:bold; font-size:18pt; padding:8px; border:1px solid #e5c14b;">∑</div>
-            <div style="font-size:7pt; font-weight:bold; color:#0b2952;">KELAS XI</div>
-          </td>
-          <td style="width:70%; border:none; text-align:center; vertical-align:middle; padding:6px;">
-            <p style="margin:0; font-size:9pt; font-weight:bold; color:#103b75; text-transform:uppercase;">Pondok Pesantren Darul Aman Gombara</p>
-            <h2 style="margin:2px 0; font-size:14pt; font-weight:bold; color:#071b36; text-transform:uppercase;">SMAS Buq'atun Mubarakah Makassar</h2>
-            <p style="margin:0; font-size:9pt; color:#475569;">Perangkat Pembelajaran Kurikulum Merdeka • Mata Pelajaran Matematika Kelas XI (Fase F)</p>
-          </td>
-          <td style="width:15%; border:none; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155; padding:6px;">
-            <strong>Tahun Ajaran</strong><br>2026 / 2027<br><strong>Kelas XI</strong>
-          </td>
-        </tr>
-      </table>
-    `;
-  }
+      // 1. UNDUH WORD (.docx) — Header & Footer rapi menggunakan tabel
+      function generateAndDownloadDOCX(rawHtml, filename) {
+        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = rawHtml;
+        wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
 
-  const sig = tempContainer.querySelector(".mt-8.pt-4.border-t");
-  if (sig) {
-    sig.outerHTML = `
-      <table style="width:100%; border-collapse:collapse; border:none; margin-top:24px;">
-        <tr>
-          <td style="width:50%; border:none; text-align:left; vertical-align:top; font-size:10pt; padding-top:12px;">
-            Mengetahui,<br>
-            <strong>Kepala SMAS Buq'atun Mubarakah</strong>
-            <br><br><br><br>
-            <strong style="text-decoration:underline; color:#071b36;">Drs. Mashuri, M.Pd.</strong><br>
-            <span style="font-size:9pt; color:#475569;">NIP. 196701311997021002</span>
-          </td>
-          <td style="width:50%; border:none; text-align:right; vertical-align:top; font-size:10pt; padding-top:12px;">
-            Makassar, ..............2026<br>
-            <strong>Guru Matematika</strong>
-            <br><br><br><br>
-            <strong style="text-decoration:underline; color:#071b36;">Asbar, S.Pd., Gr.</strong><br>
-            <span style="font-size:9pt; color:#475569;">NUPTK. 8156769670130103</span>
-          </td>
-        </tr>
-      </table>
-    `;
-  }
+        formatKopDanTtdUntukWord(wrapper);
 
-  const fullDocHtml = `
-    <html xmlns:o="urn:schemas-microsoft-com:office:office"
-          xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="http://www.w3.org/TR/REC-html40">
-    <head>
-      <meta charset="utf-8" />
-      <style>
-        body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.5; }
-        table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-        th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
-        td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
-        h2, h3, h4 { color: #0b2952; }
-        img { max-width: 100%; }
-      </style>
-    </head>
-    <body>${tempContainer.innerHTML}</body>
-    </html>
-  `;
+        const fullDocHtml = `
+          <!DOCTYPE html>
+          <html><head><meta charset="utf-8" /><style>
+            body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.45; }
+            table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+            th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
+            td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
+            h2, h3, h4 { color: #0b2952; }
+          </style></head><body>${wrapper.innerHTML}</body></html>
+        `;
 
-  document.body.removeChild(tempContainer);
+        if (window.htmlDocx && typeof window.htmlDocx.asBlob === "function") {
+          const blob = window.htmlDocx.asBlob(fullDocHtml);
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${safeName}.docx`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast(`File "${safeName}.docx" berhasil diunduh (untuk Microsoft Word)!`, "📝");
+        }
+      }
 
-  const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${safeName}_GoogleDocs.doc`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast(`File "${safeName}_GoogleDocs.doc" siap diunggah ke Google Docs!`, "📄");
-}
+      // 2. UNDUH GOOGLE DOCS (.doc) — Bebas kotak kosong, rumus dikonversi ke teks bersih + Unicode
+      function generateAndDownloadGoogleDocs(rawHtml, filename) {
+        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = rawHtml;
+        wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
 
+        // Ambil teks LaTeX asli dari <annotation encoding="application/x-tex"> sebelum dihapus KaTeX
+        wrapper.querySelectorAll(".katex-display, .katex").forEach(node => {
+          if (node.classList.contains("katex") && node.closest(".katex-display")) return;
+          const isDisplay = node.classList.contains("katex-display");
+          const ann = node.querySelector('annotation[encoding="application/x-tex"]');
+          let tex = ann ? ann.textContent.trim() : node.textContent.trim();
+
+          // Rapikan simbol LaTeX umum menjadi Unicode yang terbaca rapi di Google Docs
+          tex = tex
+            .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
+            .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
+            .replace(/\\circ/g, "∘")
+            .replace(/\\cdot/g, "·")
+            .replace(/\\times/g, "×")
+            .replace(/\\pm/g, "±")
+            .replace(/\\neq/g, "≠")
+            .replace(/\\ge/g, "≥")
+            .replace(/\\le/g, "≤")
+            .replace(/\\in/g, "∈")
+            .replace(/\\emptyset/g, "∅")
+            .replace(/\\cap/g, "∩")
+            .replace(/\\to/g, "→")
+            .replace(/\\Rightarrow/g, "⇒")
+            .replace(/\\implies/g, "⇒")
+            .replace(/\\iff/g, "⇔")
+            .replace(/\\sum/g, "∑")
+            .replace(/\\bar\{x\}/g, "x̄")
+            .replace(/\\hat\{y\}/g, "ŷ")
+            .replace(/\\mathbb\{R\}/g, "ℝ")
+            .replace(/\\text\{([^}]+)\}/g, "$1")
+            .replace(/\\quad|\\;|\\,|\\!/g, " ");
+
+          const span = document.createElement(isDisplay ? "p" : "span");
+          span.textContent = tex;
+          if (isDisplay) {
+            span.style.textAlign = "center";
+            span.style.fontWeight = "bold";
+            span.style.fontFamily = "Cambria Math, Georgia, serif";
+            span.style.backgroundColor = "#f3f8ff";
+            span.style.padding = "6px 10px";
+            span.style.border = "1px solid #cbd5e1";
+            span.style.margin = "8px 0";
+          } else {
+            span.style.fontFamily = "Cambria Math, Georgia, serif";
+            span.style.fontStyle = "italic";
+          }
+          node.parentNode.replaceChild(span, node);
+        });
+
+        formatKopDanTtdUntukWord(wrapper);
+
+        const fullDocHtml = `
+          <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                xmlns:w="urn:schemas-microsoft-com:office:word"
+                xmlns="http://www.w3.org/TR/REC-html40">
+          <head>
+            <meta charset="utf-8" />
+            <style>
+              body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.5; }
+              table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+              th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
+              td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
+              h2, h3, h4 { color: #0b2952; }
+            </style>
+          </head>
+          <body>${wrapper.innerHTML}</body>
+          </html>
+        `;
+
+        const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${safeName}_GoogleDocs.doc`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`File "${safeName}_GoogleDocs.doc" siap diunggah ke Google Docs!`, "📄");
+      }
+      
 function exportCurrentDocGoogleDocs() {
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
