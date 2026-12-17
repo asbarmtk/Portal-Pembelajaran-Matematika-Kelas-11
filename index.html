@@ -3677,15 +3677,16 @@
       // =========================================================================
       // 18. TAB 6: KUMPUL TUGAS KE GOOGLE DRIVE
       // =========================================================================
-      const DEFAULT_GDRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1m012Y7wwzaOxR0pYbkfMPYkrhwnZsi73";
-      let gdriveConfig = { folderUrl: DEFAULT_GDRIVE_FOLDER_URL, scriptUrl: "" };
+       const DEFAULT_GDRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1m012Y7wwzaOxR0pYbkfMPYkrhwnZsi73";
+      const DEFAULT_GDRIVE_SCRIPT_URL = "https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbyhJc4iu-QEKT-wPRkA1EI6Wiym2YANwGuO4pJ-JMjq3BMUQbBmCH0d6H1mP6PV9kIfVg/exec";
 
-      function populateTugasMeetingSelect() {
-        const sel = document.getElementById("tugas-meeting-select");
-        if (!sel) return;
-        sel.innerHTML = MEETINGS_XI.map(m =>
-          `<option value="Pertemuan ${m.id}: ${m.title.replace(/\$/g, '')}">Pertemuan ${m.id} — ${m.title.replace(/\$/g, '')}</option>`
-        ).join("");
+     function getGdriveConfig() {
+        const savedFolder = cachedEdits["gdrive_folder_url"];
+        const savedScript = cachedEdits["gdrive_script_url"];
+        return {
+          folderUrl: (savedFolder && !savedFolder.includes("GANTI_DENGAN")) ? savedFolder : DEFAULT_GDRIVE_FOLDER_URL,
+          scriptUrl: (savedScript && !savedScript.includes("GANTI_DENGAN")) ? savedScript : DEFAULT_GDRIVE_SCRIPT_URL
+        };
       }
 
       function toggleGdriveConfigPanel() {
