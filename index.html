@@ -3708,9 +3708,9 @@
           // 1. Bersihkan \text{} dan \mathrm{} terlebih dahulu
           tex = tex.replace(/\\(?:text|mathrm|mathbf)\{([^{}]+)\}/g, "$1");
 
-          // 2. Jalankan berulang agar \sqrt (dengan garis atas) dan \frac bersarang ikut terkonversi
+          // 2. Jalankan berulang (loop) agar \sqrt dan \frac yang bersarang ikut terkonversi
           for (let i = 0; i < 4; i++) {
-            tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, '√<span style="border-top:1px solid #0f172a; padding-top:1px;">$1</span>');
+            tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
             tex = tex.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
           }
 
@@ -3752,8 +3752,8 @@
             .replace(/\\left|\\right/g, "")
             .replace(/\\quad|\\;|\\,|\\!/g, " ")
             .replace(/\\\{/g, "{").replace(/\\\}/g, "}")
-            .replace(/\\([a-zA-Z]+)/g, "$1");
-
+            .replace(/\\([a-zA-Z]+)/g, "$1"); // Hapus sisa backslash jika ada
+          
           const span = document.createElement(isDisplay ? "p" : "span");
           span.innerHTML = tex;
           if (isDisplay) {
