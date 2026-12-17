@@ -3782,68 +3782,101 @@
         const meeting = document.getElementById("tugas-meeting-select").value;
         const notes = document.getElementById("tugas-notes-input").value.trim();
         const fileInp = document.getElementById("tugas-file-input");
+        const submitBtn = document.getElementById("btn-submit-tugas");
 
         if (!name || !fileInp.files || !fileInp.files[0]) {
           showToast("Mohon lengkapi Nama Santri dan pilih file tugas!", "⚠️");
           return;
         }
         const file = fileInp.files[0];
-        if (file.size > 10 * 1024 * 1024) { showToast("Ukuran file maksimal 10 MB!", "⚠️"); return; }
-
-        const renamed = `${cls}_${name}_${meeting.split(":")[0]}_${file.name}`.replace(/\s+/g, "_");
-        const entry = {
-          id: Date.now(),
-          date: new Date().toLocaleString("id-ID"),
-          studentName: name, studentClass: cls, meeting, notes,
-          fileName: renamed, size: file.size,
-          status: gdriveConfig.scriptUrl ? "Terkirim ke Google Drive" : "Tersimpan Lokal (Siap Unggah Manual)"
-        };
-
-        const history = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
-        history.unshift(entry);
-        cachedEdits["tugas_history_xi"] = JSON.stringify(history);
-        await dbPut("edits", { key: "tugas_history_xi", value: cachedEdits["tugas_history_xi"] });
-
-        document.getElementById("tugas-file-input").value = "";
-        document.getElementById("tugas-notes-input").value = "";
-        renderTugasTab();
-        showToast(`Tugas "${renamed}" berhasil dicatat!`, "📤");
-      }
-
-      function renderTugasTab() {
-        populateTugasMeetingSelect();
-        const linkBtn = document.getElementById("btn-open-gdrive-folder");
-        if (linkBtn) linkBtn.href = gdriveConfig.folderUrl || DEFAULT_GDRIVE_FOLDER_URL;
-        const wrap = document.getElementById("tugas-history-wrapper");
-        const history = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
-        if (!history.length) {
-          wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Belum ada riwayat tugas yang dikirim.</div>`;
+        if (file.size > 10 * 1024 * 1024) {
+          showToast("Ukuran file maksimal 10 MB!", "⚠️");
           return;
         }
-        wrap.innerHTML = `
-          <table class="w-full border-collapse border border-slate-200 text-xs">
-            <thead>
-              <tr class="bg-pesantren-900 text-white">
-                <th class="p-2.5 text-left">Waktu</th>
-                <th class="p-2.5 text-left">Santri & Kelas</th>
-                <th class="p-2.5 text-left">Pertemuan</th>
-                <th class="p-2.5 text-left">Nama File</th>
-                <th class="p-2.5 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${history.map(h => `
-                <tr class="border-b border-slate-200">
-                  <td class="p-2.5 text-slate-500">${h.date}</td>
-                  <td class="p-2.5 font-bold">${h.studentName} (${h.studentClass})</td>
-                  <td class="p-2.5">${h.meeting}</td>
-                  <td class="p-2.5 font-mono text-[11px]">${h.fileName}</td>
-                  <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${h.status}</span></td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
+
+        const renamed = `${cls}_${name}_${meeting.split(":")[0]}_${file.name}`.replace(/\s+/g, "_");
+        const scriptUrl = (gdriveConfig.scriptUrl || "").trim();
+
+        // Ubah tombol jadi loading agar tidak diklik dua kali
+        const oldBtnText = submitBtn ? submitBtn.innerHTML : "";
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `<span>⏳</span> Mengirim ke Google Drive...`;
+        }
+
+        try {
+          let uploadStatus = "Tersimpan Lokal (Link Script Belum Diatur)";
+
+          if (scriptUrl) {
+            // 1. Baca file menjadi format Base64
+            const base64Data = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => {
+                // Ambil bagian setelah "data:mime/type;base64,"
+                const result = String(reader.result);
+                resolve(result.split(",")[1]);
+              };
+              reader.onerror = () => reject(new Error("Gagal membaca file."));
+              reader.readAsDataURL(file);
+            });
+
+            // 2. Kirim data & file ke Google Apps Script
+            const payload = {
+              fileName: renamed,
+              mimeType: file.type || "application/octet-stream",
+              base64: base64Data,
+              studentName: name,
+              studentClass: cls,
+              meeting: meeting,
+              notes: notes
+            };
+
+            await fetch(scriptUrl, {
+              method: "POST",
+              mode: "no-cors", // Hindari blokir CORS dari Google Apps Script
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+
+            uploadStatus = "Terkirim ke Google Drive";
+          }
+
+          // 3. Simpan riwayat lokal
+          const entry = {
+            id: Date.now(),
+            date: new Date().toLocaleString("id-ID"),
+            studentName: name,
+            studentClass: cls,
+            meeting,
+            notes,
+            fileName: renamed,
+            size: file.size,
+            status: uploadStatus
+          };
+
+          const history = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
+          history.unshift(entry);
+          cachedEdits["tugas_history_xi"] = JSON.stringify(history);
+          await dbPut("edits", { key: "tugas_history_xi", value: cachedEdits["tugas_history_xi"] });
+
+          document.getElementById("tugas-file-input").value = "";
+          document.getElementById("tugas-notes-input").value = "";
+          renderTugasTab();
+          showToast(
+            scriptUrl
+              ? `Tugas "${renamed}" berhasil dikirim ke Google Drive!`
+              : `Tugas "${renamed}" tersimpan lokal (belum terkirim ke Drive).`,
+            "📤"
+          );
+        } catch (err) {
+          console.error(err);
+          showToast("Gagal mengirim tugas: " + err.message, "❌");
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = oldBtnText;
+          }
+        }
       }
 
       async function clearAllTugasHistory() {
