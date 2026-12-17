@@ -3693,33 +3693,69 @@
           const ann = node.querySelector('annotation[encoding="application/x-tex"]');
           let tex = ann ? ann.textContent.trim() : node.textContent.trim();
 
-          // Rapikan simbol LaTeX umum menjadi Unicode yang terbaca rapi di Google Docs
+         // Fungsi bantu ubah teks pangkat (^) dan indeks (_) ke karakter Unicode
+          const superMap = {
+            '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹',
+            '+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','x':'ˣ','i':'ⁱ','y':'ʸ'
+          };
+          const subMap = {
+            '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉',
+            '+':'₊','-':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','i':'ᵢ','j':'ⱼ','k':'ₖ','n':'ₙ','x':'ₓ'
+          };
+          const toSup = (s) => s.split('').map(c => superMap[c] || c).join('');
+          const toSub = (s) => s.split('').map(c => subMap[c] || c).join('');
+
+          // 1. Bersihkan \text{} dan \mathrm{} terlebih dahulu
+          tex = tex.replace(/\\(?:text|mathrm|mathbf)\{([^{}]+)\}/g, "$1");
+
+          // 2. Jalankan berulang agar \sqrt (dengan garis atas) dan \frac bersarang ikut terkonversi
+          for (let i = 0; i < 4; i++) {
+            tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, '√<span style="border-top:1px solid #0f172a; padding-top:1px;">$1</span>');
+            tex = tex.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
+          }
+
+          // 3. Konversi pangkat (^{...} dan ^a) serta indeks (_{...} dan _a)
           tex = tex
-            .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "($1)/($2)")
-            .replace(/\\sqrt\{([^}]+)\}/g, "√($1)")
+            .replace(/\^\{([^{}]+)\}/g, (_, g) => {
+              const converted = toSup(g);
+              return converted === g ? `^(${g})` : converted;
+            })
+            .replace(/\^([0-9+\-nxyi])/g, (_, g) => superMap[g] || `^${g}`)
+            .replace(/_\{([^{}]+)\}/g, (_, g) => {
+              const converted = toSub(g);
+              return converted === g ? `_${g}` : converted;
+            })
+            .replace(/_([0-9aeijknx])/g, (_, g) => subMap[g] || `_${g}`);
+
+          // 4. Konversi simbol LaTeX umum ke Unicode
+          tex = tex
             .replace(/\\circ/g, "∘")
             .replace(/\\cdot/g, "·")
             .replace(/\\times/g, "×")
+            .replace(/\\div/g, "÷")
             .replace(/\\pm/g, "±")
             .replace(/\\neq/g, "≠")
-            .replace(/\\ge/g, "≥")
-            .replace(/\\le/g, "≤")
+            .replace(/\\ge|\\geq/g, "≥")
+            .replace(/\\le|\\leq/g, "≤")
+            .replace(/\\approx/g, "≈")
             .replace(/\\in/g, "∈")
             .replace(/\\emptyset/g, "∅")
             .replace(/\\cap/g, "∩")
+            .replace(/\\cup/g, "∪")
             .replace(/\\to/g, "→")
-            .replace(/\\Rightarrow/g, "⇒")
-            .replace(/\\implies/g, "⇒")
+            .replace(/\\Rightarrow|\\implies/g, "⇒")
             .replace(/\\iff/g, "⇔")
             .replace(/\\sum/g, "∑")
             .replace(/\\bar\{x\}/g, "x̄")
             .replace(/\\hat\{y\}/g, "ŷ")
             .replace(/\\mathbb\{R\}/g, "ℝ")
-            .replace(/\\text\{([^}]+)\}/g, "$1")
-            .replace(/\\quad|\\;|\\,|\\!/g, " ");
+            .replace(/\\left|\\right/g, "")
+            .replace(/\\quad|\\;|\\,|\\!/g, " ")
+            .replace(/\\\{/g, "{").replace(/\\\}/g, "}")
+            .replace(/\\([a-zA-Z]+)/g, "$1");
 
           const span = document.createElement(isDisplay ? "p" : "span");
-          span.textContent = tex;
+          span.innerHTML = tex;
           if (isDisplay) {
             span.style.textAlign = "center";
             span.style.fontWeight = "bold";
