@@ -3213,7 +3213,7 @@
             submitSumatifAnswers(true, "Waktu 30 menit habis");
           }
         }, 1000);
-
+saveExamLockSession();
         syncExamLockdownUI();
         renderSumatifWorkspace();
         showToast("🛡️ Mode Pengawas Ujian Ketat AKTIF! Dilarang berpindah tab.", "🔒");
@@ -3294,6 +3294,7 @@
 
         const finalScore = Math.round((totalPts / sumatifState.questions.length) * 100);
         sumatifState.submitted = true;
+        localStorage.removeItem(EXAM_STORAGE_KEY);
         tryExitFullscreen();
         syncExamLockdownUI();
 
@@ -4144,166 +4145,156 @@ function exportCurrentDocGoogleDocs() {
       // =========================================================================
       // 19. EVENT LISTENER PENGAWAS UJIAN KETAT & INISIALISASI
       // =========================================================================
+      const EXAM_STORAGE_KEY = "tka_exam_lock_session_xi";
+
+      function saveExamLockSession() {
+        if (isExamLocked()) {
+          localStorage.setItem(EXAM_STORAGE_KEY, JSON.stringify({
+            active: true,
+            packageKey: sumatifState.packageKey,
+            violations: sumatifState.violations,
+            secondsLeft: sumatifState.secondsLeft,
+            userAnswers: sumatifState.userAnswers,
+            questions: sumatifState.questions,
+            studentName: (document.getElementById("tka-student-name")?.value || ""),
+            studentClass: (document.getElementById("tka-student-class")?.value || "XI A1")
+          }));
+        } else {
+          localStorage.removeItem(EXAM_STORAGE_KEY);
+        }
+      }
+
+      // 1. Deteksi keluar dari tab / minimize browser
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) registerExamViolation("Berpindah tab atau meminimalkan browser");
+        if (document.hidden && isExamLocked()) {
+          registerExamViolation("Berpindah tab atau meminimalkan browser");
+          saveExamLockSession();
+        }
       });
+
+      // 2. Deteksi kehilangan fokus jendela (Alt+Tab / klik aplikasi lain)
       window.addEventListener("blur", () => {
-        if (isExamLocked()) registerExamViolation("Keluar dari fokus jendela ujian");
+        if (isExamLocked()) {
+          registerExamViolation("Keluar dari fokus jendela ujian");
+          saveExamLockSession();
+        }
       });
+
+      // 3. Deteksi menekan tombol ESC atau F5 / Ctrl+R (Refresh)
+      document.addEventListener("keydown", (e) => {
+        if (!isExamLocked()) return;
+
+        // Tombol ESC
+        if (e.key === "Escape" || e.keyCode === 27) {
+          e.preventDefault();
+          registerExamViolation("Menekan tombol ESC");
+          saveExamLockSession();
+        }
+
+        // Tombol F5 atau Ctrl+R / Cmd+R (Refresh)
+        if (
+          e.key === "F5" ||
+          ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R"))
+        ) {
+          e.preventDefault();
+          registerExamViolation("Mencoba me-refresh halaman ujian (F5 / Ctrl+R)");
+          saveExamLockSession();
+        }
+      });
+
+      // 4. Deteksi keluar dari mode layar penuh (Fullscreen) — termasuk akibat menekan ESC
+      document.addEventListener("fullscreenchange", () => {
+        if (
+          isExamLocked() &&
+          examLockConfig.fullscreenAndAntiCopy &&
+          !document.fullscreenElement
+        ) {
+          registerExamViolation("Keluar dari mode layar penuh (Fullscreen)");
+          saveExamLockSession();
+        }
+      });
+
+      // 5. Deteksi Refresh / Tutup Tab via tombol browser (beforeunload)
+      window.addEventListener("beforeunload", (e) => {
+        if (isExamLocked()) {
+          saveExamLockSession();
+          e.preventDefault();
+          e.returnValue = "Ujian sedang berlangsung! Me-refresh atau menutup halaman akan dihitung sebagai pelanggaran.";
+        }
+      });
+
+      // 6. Anti Klik Kanan & Anti Salin
       document.addEventListener("contextmenu", (e) => {
         if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) e.preventDefault();
       });
       document.addEventListener("copy", (e) => {
-        if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) { e.preventDefault(); showToast("Dilarang menyalin soal selama ujian!", "🔒"); }
+        if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy) {
+          e.preventDefault();
+          showToast("Dilarang menyalin soal selama ujian!", "🔒");
+        }
       });
 
-      // Ekspor seluruh fungsi ke global window
-      Object.assign(window, {
-        switchTab, jumpToSemesterPerangkat, openDirectMeetingFromMap,
-        toggleTeacherMode, closePinModal, verifyTeacherPin,
-        toggleHomeEditMode, selectSemester, onPerangkatBabChange, selectMeeting, stepMeeting, switchDocSubTab,
-        toggleDocEditMode, resetDocDefault, saveLkpdField,
-        applyScatterPreset, clearScatterLab, addScatterPointFromInput,
-        startNewQuizSession, toggleQuizEditMode, saveCustomQuizJSON, submitQuizAnswers,
-        recordAnswer, recordPgkAnswer, recordMcmaAnswer, recordMatchingAnswer,
-        selectSumatifType, toggleSumatifEditMode, saveCustomSumatifJSON, startSumatifSession, resetSumatifToIntro, submitSumatifAnswers,
-        updateExamSecurityConfig, acknowledgeExamViolation,
-        openUploadModal, openPerangkatUpload, openQuizUpload, openSumatifUpload, closeUploadModal, processFileUpload, deleteUploadedFile,
-        renderRekapTab, clearAllScores, exportScoresCSV,
-        closePrintModal, closePdfRenderOverlay, fallbackBrowserPrintFromPdfOverlay, executeDirectPrintA4,
-        downloadFromPreviewA4PDF, downloadFromPreviewDOCX, exportCurrentDocPDF, exportCurrentDocDOCX, exportCurrentDocGoogleDocs, printCurrentDocA4,
-        exportLastQuizResultPDF, exportLastSumatifResultPDF, exportScoreRecordPDF, exportRekapPDF, 
-        toggleGdriveConfigPanel, saveGdriveConfig, submitTugasToDrive, deleteTugasHistoryItem, clearAllTugasHistory
-      });
+          // =========================================================================
+      // 20. PEMULIHAN SESI UJIAN SAAT HALAMAN DI-REFRESH
+      // =========================================================================
+      function restoreExamSessionOnReload() {
+        const savedExamRaw = localStorage.getItem(EXAM_STORAGE_KEY);
+        if (!savedExamRaw) return;
 
-      async function bootPortal() {
-        await loadAllPersistentData();
-        if (cachedEdits["gdrive_config_xi"]) {
-          try { gdriveConfig = JSON.parse(cachedEdits["gdrive_config_xi"]); } catch (e) {}
+        try {
+          const saved = JSON.parse(savedExamRaw);
+          if (saved && saved.active && Array.isArray(saved.questions) && saved.questions.length > 0) {
+            sumatifState.packageKey = saved.packageKey || "harian_bab1";
+            sumatifState.questions = saved.questions;
+            sumatifState.userAnswers = saved.userAnswers || {};
+            sumatifState.secondsLeft = Math.max(5, saved.secondsLeft || 1800);
+            sumatifState.violations = saved.violations || 0;
+            sumatifState.started = true;
+            sumatifState.submitted = false;
+
+            const nameEl = document.getElementById("tka-student-name");
+            const classEl = document.getElementById("tka-student-class");
+            if (nameEl) nameEl.value = saved.studentName || "";
+            if (classEl) classEl.value = saved.studentClass || "XI A1";
+
+            // Pindah ke tab ujian & tampilkan ulang soal yang sedang dikerjakan
+            if (typeof switchTab === "function") switchTab("sumatif");
+            if (typeof renderSumatifWorkspace === "function") renderSumatifWorkspace();
+
+            // Jalankan kembali timer ujian
+            clearInterval(sumatifState.timerId);
+            sumatifState.timerId = setInterval(() => {
+              sumatifState.secondsLeft--;
+              saveExamLockSession();
+              const el = document.getElementById("tka-timer-display");
+              if (el) {
+                const mm = String(Math.floor(Math.max(0, sumatifState.secondsLeft) / 60)).padStart(2, "0");
+                const ss = String(Math.max(0, sumatifState.secondsLeft) % 60).padStart(2, "0");
+                el.textContent = `${mm}:${ss}`;
+              }
+              if (sumatifState.secondsLeft <= 0) {
+                clearInterval(sumatifState.timerId);
+                submitSumatifAnswers(true, "Waktu 30 menit habis");
+              }
+            }, 1000);
+
+            // Beri jeda singkat agar modal & UI siap, lalu catat refresh sebagai pelanggaran
+            setTimeout(() => {
+              registerExamViolation("Me-refresh (memuat ulang) halaman ujian");
+              saveExamLockSession();
+            }, 500);
+          }
+        } catch (e) {
+          localStorage.removeItem(EXAM_STORAGE_KEY);
         }
-        if (cachedEdits["exam_lock_config_xi"]) {
-          try { examLockConfig = { ...examLockConfig, ...JSON.parse(cachedEdits["exam_lock_config_xi"]) }; } catch (e) {}
-        }
-        renderCurriculumMapChips();
-        syncSemesterSelectors();
-        syncPerangkatSelectors();
-        syncQuizSelectors();
-        populateSumatifDropdown();
-        populateTugasMeetingSelect();
-        applyHomeSavedTexts();
-        syncExamLockdownUI();
-        renderMathSafely(document.body);
       }
 
-      window.addEventListener("DOMContentLoaded", bootPortal);
-      window.addEventListener("load", () => {
-        setTimeout(() => renderMathSafely(document.body), 250);
-      });
-    })();
+      // Jalankan otomatis saat halaman selesai dimuat
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", restoreExamSessionOnReload);
+      } else {
+        restoreExamSessionOnReload();
+      }
   </script>
-  <script>
-  // Variabel status pengawas ujian
-  window.examSecurity = {
-    isActive: false,       // Ubah menjadi true saat siswa klik "Mulai Ujian"
-    violations: 0,
-    cooldown: false,
-    maxViolations: 3,
-    detectTab: true,
-    fullscreenAntiCopy: true
-  };
-
-  // Fungsi untuk membaca pengaturan dari panel HTML Anda
-  window.updateExamSecurityConfig = function () {
-    const detectTabEl = document.getElementById("cfg-detect-tab");
-    const fullscreenEl = document.getElementById("cfg-fullscreen-anticopy");
-    const maxViolationsEl = document.getElementById("cfg-max-violations");
-    const statusPill = document.getElementById("exam-lockdown-status-pill");
-
-    window.examSecurity.detectTab = detectTabEl ? detectTabEl.checked : true;
-    window.examSecurity.fullscreenAntiCopy = fullscreenEl ? fullscreenEl.checked : true;
-    window.examSecurity.maxViolations = maxViolationsEl ? parseInt(maxViolationsEl.value, 10) : 3;
-
-    if (statusPill) {
-      statusPill.textContent = `✓ Pengawas Aktif (Maks ${window.examSecurity.maxViolations}x Pelanggaran)`;
-    }
-  };
-
-  // Panggil sekali saat halaman dimuat agar sinkron dengan HTML
-  document.addEventListener("DOMContentLoaded", () => {
-    window.updateExamSecurityConfig();
-  });
-
-  // Fungsi utama pencatat pelanggaran
-  window.recordExamViolation = function (alasan) {
-    // Hanya berjalan jika ujian sedang berlangsung dan tidak dalam masa cooldown
-    if (!window.examSecurity.isActive || window.examSecurity.cooldown) return;
-
-    // Cooldown 1,5 detik supaya 1 tindakan (misal Alt+Tab) tidak terhitung 2 kali
-    window.examSecurity.cooldown = true;
-    setTimeout(() => {
-      window.examSecurity.cooldown = false;
-    }, 1500);
-
-    window.examSecurity.violations++;
-    const total = window.examSecurity.violations;
-    const max = window.examSecurity.maxViolations;
-
-    // Update teks pill status di panel pengawas
-    const statusPill = document.getElementById("exam-lockdown-status-pill");
-    if (statusPill) {
-      statusPill.textContent = `⚠️ Pelanggaran: ${total} / ${max}`;
-      statusPill.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/30 text-rose-200 border border-rose-400/50";
-    }
-
-    if (total >= max) {
-      window.examSecurity.isActive = false;
-      alert(
-        `PERINGATAN KERAS!\n\nAnda telah mencapai batas pelanggaran (${total}/${max}).\nPelanggaran terakhir: ${alasan}.\nUjian dihentikan dan jawaban akan otomatis dikumpulkan.`
-      );
-
-      // TODO: Panggil fungsi submit/selesai ujian otomatis milik Anda di sini
-      // Contoh: if (typeof window.submitSumatif === "function") window.submitSumatif();
-    } else {
-      alert(
-        `PERINGATAN PENGAWAS (${total}/${max})!\n\nTerdeteksi: ${alasan}.\nHarap tetap berada di halaman ujian dan jangan menekan ESC.`
-      );
-    }
-  };
-
-  // 1. Deteksi keluar dari tab browser / minimize
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && window.examSecurity.detectTab) {
-      window.recordExamViolation("Keluar dari tab ujian");
-    }
-  });
-
-  // 2. Deteksi kehilangan fokus jendela (klik aplikasi lain / Alt+Tab)
-  window.addEventListener("blur", () => {
-    if (window.examSecurity.detectTab) {
-      window.recordExamViolation("Meninggalkan fokus jendela ujian");
-    }
-  });
-
-  // 3. Deteksi menekan tombol ESC
-  document.addEventListener("keydown", (e) => {
-    if (!window.examSecurity.isActive) return;
-
-    if (e.key === "Escape" || e.keyCode === 27) {
-      e.preventDefault();
-      window.recordExamViolation("Menekan tombol ESC");
-    }
-  });
-
-  // 4. Deteksi keluar dari mode Fullscreen (termasuk jika disebabkan tombol ESC)
-  document.addEventListener("fullscreenchange", () => {
-    if (
-      window.examSecurity.isActive &&
-      window.examSecurity.fullscreenAntiCopy &&
-      !document.fullscreenElement
-    ) {
-      window.recordExamViolation("Keluar dari mode layar penuh (Fullscreen)");
-    }
-  });
-</script>
 </body>
 </html>
