@@ -3915,6 +3915,17 @@
         `;
       }
       
+      async function deleteTugasHistoryItem(origIndex) {
+        if (!state.teacherMode) return;
+        const tugasList = JSON.parse(cachedEdits["tugas_submissions_list"] || "[]");
+        if (origIndex < 0 || origIndex >= tugasList.length) return;
+        tugasList.splice(origIndex, 1);
+        cachedEdits["tugas_submissions_list"] = JSON.stringify(tugasList);
+        await dbPut("edits", { key: "tugas_submissions_list", value: cachedEdits["tugas_submissions_list"] });
+        renderTugasTab();
+        showToast("Riwayat tugas berhasil dihapus.", "🗑️");
+      }
+
       async function clearAllTugasHistory() {
         if (!state.teacherMode) return;
         cachedEdits["tugas_submissions_list"] = "[]";
