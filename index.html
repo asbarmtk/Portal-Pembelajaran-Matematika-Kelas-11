@@ -3594,14 +3594,61 @@
         }, 450);
       }
 
-      function generateAndDownloadDOCX(rawHtml, filename) {
+      async function generateAndDownloadDOCX(rawHtml, filename) {
   const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-  const wrapper = document.createElement("div");
-  wrapper.innerHTML = rawHtml;
-  wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
+  showToast("Memproses rumus matematika agar rapi di Word & Google Docs...", "⏳");
 
-  // Ubah kontainer Kop Surat (flex) menjadi tabel agar rapi di Word & Google Docs
-  const kop = wrapper.querySelector(".border-b-4");
+  // 1. Siapkan wadah sementara yang terlihat di luar layar agar html2canvas bisa memotret rumus
+  const tempContainer = document.createElement("div");
+  tempContainer.style.position = "fixed";
+  tempContainer.style.left = "-9999px";
+  tempContainer.style.top = "0";
+  tempContainer.style.width = "718px";
+  tempContainer.style.background = "#ffffff";
+  tempContainer.innerHTML = rawHtml;
+  tempContainer.querySelectorAll(".no-print").forEach(el => el.remove());
+  document.body.appendChild(tempContainer);
+
+  // Pastikan seluruh rumus LaTeX sudah dirender oleh KaTeX
+  renderMathSafely(tempContainer);
+
+  // Tunggu sebentar agar font KaTeX selesai dimuat
+  await new Promise(r => setTimeout(r, 300));
+
+  // 2. Ubah setiap elemen rumus KaTeX (.katex-display & .katex) menjadi gambar PNG
+  const mathNodes = Array.from(tempContainer.querySelectorAll(".katex-display, .katex")).filter(el => {
+    // Hindari memotret .katex yang berada di dalam .katex-display (agar tidak dobel)
+    return !(el.classList.contains("katex") && el.closest(".katex-display"));
+  });
+
+  if (typeof html2canvas === "function") {
+    for (const node of mathNodes) {
+      try {
+        const isDisplay = node.classList.contains("katex-display");
+        const canvas = await html2canvas(node, {
+          scale: 2, // Resolusi tinggi agar rumus tajam
+          backgroundColor: "#ffffff",
+          logging: false
+        });
+        const img = document.createElement("img");
+        img.src = canvas.toDataURL("image/png");
+        img.style.verticalAlign = "middle";
+        // Sesuaikan ukuran agar proporsional dengan teks
+        img.style.height = isDisplay ? `${Math.round(canvas.height / 2)}px` : `${Math.max(14, Math.round(canvas.height / 2))}px`;
+        img.style.width = "auto";
+        if (isDisplay) {
+          img.style.display = "block";
+          img.style.margin = "8px auto";
+        }
+        node.parentNode.replaceChild(img, node);
+      } catch (err) {
+        console.warn("Gagal mengonversi satu rumus ke gambar:", err);
+      }
+    }
+  }
+
+  // 3. Perbaiki Kop Surat & Tanda Tangan menjadi tabel agar rapi di Google Docs
+  const kop = tempContainer.querySelector(".border-b-4");
   if (kop) {
     kop.outerHTML = `
       <table style="width:100%; border-collapse:collapse; border:none; border-bottom:3px double #0b2952; margin-bottom:16px;">
@@ -3623,8 +3670,7 @@
     `;
   }
 
-  // Ubah kontainer Tanda Tangan (grid) menjadi tabel 2 kolom
-  const sig = wrapper.querySelector(".mt-8.pt-4.border-t");
+  const sig = tempContainer.querySelector(".mt-8.pt-4.border-t");
   if (sig) {
     sig.outerHTML = `
       <table style="width:100%; border-collapse:collapse; border:none; margin-top:24px;">
@@ -3648,6 +3694,7 @@
     `;
   }
 
+  // 4. Bungkus sebagai HTML-Word (.doc)
   const fullDocHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
@@ -3655,18 +3702,21 @@
     <head>
       <meta charset="utf-8" />
       <style>
-        body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.4; }
+        body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.5; }
         table { border-collapse: collapse; width: 100%; margin: 8px 0; }
         th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
         td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
         h2, h3, h4 { color: #0b2952; }
+        img { max-width: 100%; }
       </style>
     </head>
-    <body>${wrapper.innerHTML}</body>
+    <body>${tempContainer.innerHTML}</body>
     </html>
   `;
 
-  // Gunakan .doc (HTML-Word) agar bisa dibuka normal di Google Docs maupun MS Word
+  // Bersihkan wadah sementara
+  document.body.removeChild(tempContainer);
+
   const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -3674,7 +3724,7 @@
   a.download = `${safeName}.doc`;
   a.click();
   URL.revokeObjectURL(url);
-  showToast(`File "${safeName}.doc" berhasil diunduh (Kompatibel Word & Google Docs)!`, "📝");
+  showToast(`File "${safeName}.doc" berhasil diunduh dengan rumus tajam!`, "📝");
 }
 
       function downloadFromPreviewA4PDF() { closePrintModal(); generateAndDownloadA4PDF(currentPrintRawHTML, currentPrintFilename); }
