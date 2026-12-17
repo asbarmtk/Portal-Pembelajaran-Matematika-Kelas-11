@@ -4289,12 +4289,121 @@ function exportCurrentDocGoogleDocs() {
         }
       }
 
-      // Jalankan otomatis saat halaman selesai dimuat
-      if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", restoreExamSessionOnReload);
-      } else {
+      // =========================================================================
+      // 21. EKSPOS SEMUA FUNGSI KE GLOBAL (window) & INISIALISASI PORTAL
+      // =========================================================================
+      Object.assign(window, {
+        switchTab,
+        jumpToSemesterPerangkat,
+        openDirectMeetingFromMap,
+        toggleTeacherMode,
+        closePinModal,
+        verifyTeacherPin,
+        toggleHomeEditMode,
+        selectSemester,
+        onPerangkatBabChange,
+        selectMeeting,
+        stepMeeting,
+        switchDocSubTab,
+        saveLkpdField,
+        toggleDocEditMode,
+        resetDocDefault,
+        applyScatterPreset,
+        clearScatterLab,
+        addScatterPointFromInput,
+        recordAnswer,
+        recordPgkAnswer,
+        recordMcmaAnswer,
+        recordMatchingAnswer,
+        startNewQuizSession,
+        toggleQuizEditMode,
+        saveCustomQuizJSON,
+        submitQuizAnswers,
+        updateExamSecurityConfig,
+        acknowledgeExamViolation,
+        selectSumatifType,
+        resetSumatifToIntro,
+        toggleSumatifEditMode,
+        saveCustomSumatifJSON,
+        startSumatifSession,
+        submitSumatifAnswers,
+        openUploadModal,
+        openPerangkatUpload,
+        openQuizUpload,
+        openSumatifUpload,
+        closeUploadModal,
+        processFileUpload,
+        deleteUploadedFile,
+        renderRekapTab,
+        clearAllScores,
+        exportScoresCSV,
+        closePrintModal,
+        closePdfRenderOverlay,
+        fallbackBrowserPrintFromPdfOverlay,
+        executeDirectPrintA4,
+        downloadFromPreviewA4PDF,
+        downloadFromPreviewDOCX,
+        exportCurrentDocPDF,
+        exportCurrentDocDOCX,
+        exportCurrentDocGoogleDocs,
+        printCurrentDocA4,
+        exportLastQuizResultPDF,
+        exportLastSumatifResultPDF,
+        exportScoreRecordPDF,
+        exportRekapPDF,
+        toggleGdriveConfigPanel,
+        saveGdriveConfig,
+        submitTugasToDrive,
+        deleteTugasHistoryItem,
+        clearAllTugasHistory
+      });
+
+      async function initPortal() {
+        await loadAllPersistentData();
+
+        // Muat konfigurasi pengawas ujian jika pernah disimpan
+        if (cachedEdits["exam_lock_config_xi"]) {
+          try {
+            Object.assign(examLockConfig, JSON.parse(cachedEdits["exam_lock_config_xi"]));
+          } catch (e) {}
+        }
+        const cfgLock = document.getElementById("cfg-lock-portal");
+        const cfgTab = document.getElementById("cfg-detect-tab");
+        const cfgFull = document.getElementById("cfg-fullscreen-anticopy");
+        const cfgMax = document.getElementById("cfg-max-violations");
+        if (cfgLock) cfgLock.checked = examLockConfig.lockPortal;
+        if (cfgTab) cfgTab.checked = examLockConfig.detectTabSwitch;
+        if (cfgFull) cfgFull.checked = examLockConfig.fullscreenAndAntiCopy;
+        if (cfgMax) cfgMax.value = String(examLockConfig.maxViolations);
+
+        // Muat konfigurasi Google Drive jika pernah disimpan
+        if (cachedEdits["gdrive_config_xi"]) {
+          try {
+            Object.assign(gdriveConfig, JSON.parse(cachedEdits["gdrive_config_xi"]));
+          } catch (e) {}
+        }
+
+        // Render seluruh elemen awal & dropdown
+        renderCurriculumMapChips();
+        applyHomeSavedTexts();
+        syncSemesterSelectors();
+        syncPerangkatSelectors();
+        syncQuizSelectors();
+        populateSumatifDropdown();
+        populateTugasMeetingSelect();
+        applyTeacherModeVisibility();
+        renderMathSafely(document.body);
+
+        // Pulihkan sesi ujian jika sebelumnya halaman ter-refresh saat ujian berlangsung
         restoreExamSessionOnReload();
       }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initPortal);
+      } else {
+        initPortal();
+      }
+    })();
   </script>
 </body>
 </html>
