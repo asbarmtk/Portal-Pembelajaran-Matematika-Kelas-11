@@ -3631,20 +3631,34 @@
           backgroundColor: "#ffffff",
           logging: false
         });
-        const img = document.createElement("img");
+       const img = document.createElement("img");
         img.src = canvas.toDataURL("image/png");
-        img.style.verticalAlign = "middle";
-        // Sesuaikan ukuran agar proporsional dengan teks
-        img.style.height = isDisplay ? `${Math.round(canvas.height / 2)}px` : `${Math.max(14, Math.round(canvas.height / 2))}px`;
-        img.style.width = "auto";
+
+        // Hitung ukuran proporsional (dibagi 2 karena scale: 2)
+        const targetW = Math.round(canvas.width / 2);
+        const targetH = Math.round(canvas.height / 2);
+
+        // WAJIB: Gunakan atribut HTML width & height langsung agar terbaca akurat di MS Word & Google Docs
+        img.setAttribute("width", targetW);
+        img.setAttribute("height", targetH);
+        img.style.width = targetW + "px";
+        img.style.height = targetH + "px";
+
         if (isDisplay) {
-          img.style.display = "block";
-          img.style.margin = "8px auto";
+          // Bungkus rumus blok ($$...$$) di dalam paragraf rata tengah
+          const p = document.createElement("p");
+          p.setAttribute("align", "center");
+          p.style.textAlign = "center";
+          p.style.margin = "8px 0";
+          p.appendChild(img);
+          node.parentNode.replaceChild(p, node);
+        } else {
+          // Rumus di dalam kalimat ($...$) disejajarkan dengan teks
+          img.setAttribute("align", "absmiddle");
+          img.style.verticalAlign = "middle";
+          img.style.display = "inline";
+          node.parentNode.replaceChild(img, node);
         }
-        node.parentNode.replaceChild(img, node);
-      } catch (err) {
-        console.warn("Gagal mengonversi satu rumus ke gambar:", err);
-      }
     }
   }
 
