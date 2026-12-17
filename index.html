@@ -3879,6 +3879,42 @@
         }
       }
 
+      function renderTugasTab() {
+        populateTugasMeetingSelect();
+        const linkBtn = document.getElementById("btn-open-gdrive-folder");
+        if (linkBtn) linkBtn.href = gdriveConfig.folderUrl || DEFAULT_GDRIVE_FOLDER_URL;
+        const wrap = document.getElementById("tugas-history-wrapper");
+        const history = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
+        if (!history.length) {
+          wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Belum ada riwayat tugas yang dikirim.</div>`;
+          return;
+        }
+        wrap.innerHTML = `
+          <table class="w-full border-collapse border border-slate-200 text-xs">
+            <thead>
+              <tr class="bg-pesantren-900 text-white">
+                <th class="p-2.5 text-left">Waktu</th>
+                <th class="p-2.5 text-left">Santri & Kelas</th>
+                <th class="p-2.5 text-left">Pertemuan</th>
+                <th class="p-2.5 text-left">Nama File</th>
+                <th class="p-2.5 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${history.map(h => `
+                <tr class="border-b border-slate-200">
+                  <td class="p-2.5 text-slate-500">${h.date}</td>
+                  <td class="p-2.5 font-bold">${h.studentName} (${h.studentClass})</td>
+                  <td class="p-2.5">${h.meeting}</td>
+                  <td class="p-2.5 font-mono text-[11px]">${h.fileName}</td>
+                  <td class="p-2.5 text-center"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">${h.status}</span></td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+      
       async function clearAllTugasHistory() {
         cachedEdits["tugas_history_xi"] = "[]";
         await dbPut("edits", { key: "tugas_history_xi", value: "[]" });
