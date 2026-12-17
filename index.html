@@ -3713,7 +3713,10 @@
             tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
             tex = tex.replace(
   /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
-  '<span style="display:inline-table; vertical-align:middle; text-align:center; border-collapse:collapse; margin:0 2px; font-size:0.9em; line-height:1.1;"><span style="display:table-row;"><span style="display:table-cell; border-bottom:1px solid #0f172a; padding:0 3px;">$1</span></span><span style="display:table-row;"><span style="display:table-cell; padding:0 3px;">$2</span></span></span>'
+  function(match, num, den) {
+    const encoded = encodeURIComponent(`\\frac{${num}}{${den}}`);
+    return `<img src="https://latex.codecogs.com/png.image?\\dpi{110}\\inline&space;${encoded}" style="vertical-align:middle;" alt="${num}/${den}" />`;
+  }
 );
           }
 
