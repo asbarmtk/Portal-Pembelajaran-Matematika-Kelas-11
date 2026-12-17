@@ -3735,8 +3735,21 @@
       // 18. TAB 6: KUMPUL TUGAS KE GOOGLE DRIVE
       // =========================================================================
        const DEFAULT_GDRIVE_FOLDER_URL = "https://drive.google.com/drive/folders/1m012Y7wwzaOxR0pYbkfMPYkrhwnZsi73";
-      const DEFAULT_GDRIVE_SCRIPT_URL = "https://script.google.com/macros/s/https://script.google.com/macros/s/AKfycbyhJc4iu-QEKT-wPRkA1EI6Wiym2YANwGuO4pJ-JMjq3BMUQbBmCH0d6H1mP6PV9kIfVg/exec";
+      const DEFAULT_GDRIVE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyhJc4iu-QEKT-wPRkA1EI6Wiym2YANwGuO4pJ-JMjq3BMUQbBmCH0d6H1mP6PV9kIfVg/exec";
 
+      let gdriveConfig = {
+        folderUrl: DEFAULT_GDRIVE_FOLDER_URL,
+        scriptUrl: DEFAULT_GDRIVE_SCRIPT_URL
+      };
+
+      function populateTugasMeetingSelect() {
+        const sel = document.getElementById("tugas-meeting-select");
+        if (!sel) return;
+        sel.innerHTML = MEETINGS_XI.map(m =>
+          `<option value="Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}">Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}</option>`
+        ).join("");
+      }
+      
      function getGdriveConfig() {
         const savedFolder = cachedEdits["gdrive_folder_url"];
         const savedScript = cachedEdits["gdrive_script_url"];
@@ -3872,7 +3885,7 @@
         renderRekapTab, clearAllScores, exportScoresCSV,
         closePrintModal, closePdfRenderOverlay, fallbackBrowserPrintFromPdfOverlay, executeDirectPrintA4,
         downloadFromPreviewA4PDF, downloadFromPreviewDOCX, exportCurrentDocPDF, exportCurrentDocDOCX, printCurrentDocA4,
-        exportLastQuizResultPDF, exportLastSumatifResultPDF, exportSingleScorePDF, exportRekapPDF,
+        exportLastQuizResultPDF, exportLastSumatifResultPDF, exportScoreRecordPDF, exportRekapPDF,
         toggleGdriveConfigPanel, saveGdriveConfig, submitTugasToDrive, clearAllTugasHistory
       });
 
