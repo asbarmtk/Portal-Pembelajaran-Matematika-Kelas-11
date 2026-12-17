@@ -4201,5 +4201,109 @@ function exportCurrentDocGoogleDocs() {
       });
     })();
   </script>
+  <script>
+  // Variabel status pengawas ujian
+  window.examSecurity = {
+    isActive: false,       // Ubah menjadi true saat siswa klik "Mulai Ujian"
+    violations: 0,
+    cooldown: false,
+    maxViolations: 3,
+    detectTab: true,
+    fullscreenAntiCopy: true
+  };
+
+  // Fungsi untuk membaca pengaturan dari panel HTML Anda
+  window.updateExamSecurityConfig = function () {
+    const detectTabEl = document.getElementById("cfg-detect-tab");
+    const fullscreenEl = document.getElementById("cfg-fullscreen-anticopy");
+    const maxViolationsEl = document.getElementById("cfg-max-violations");
+    const statusPill = document.getElementById("exam-lockdown-status-pill");
+
+    window.examSecurity.detectTab = detectTabEl ? detectTabEl.checked : true;
+    window.examSecurity.fullscreenAntiCopy = fullscreenEl ? fullscreenEl.checked : true;
+    window.examSecurity.maxViolations = maxViolationsEl ? parseInt(maxViolationsEl.value, 10) : 3;
+
+    if (statusPill) {
+      statusPill.textContent = `✓ Pengawas Aktif (Maks ${window.examSecurity.maxViolations}x Pelanggaran)`;
+    }
+  };
+
+  // Panggil sekali saat halaman dimuat agar sinkron dengan HTML
+  document.addEventListener("DOMContentLoaded", () => {
+    window.updateExamSecurityConfig();
+  });
+
+  // Fungsi utama pencatat pelanggaran
+  window.recordExamViolation = function (alasan) {
+    // Hanya berjalan jika ujian sedang berlangsung dan tidak dalam masa cooldown
+    if (!window.examSecurity.isActive || window.examSecurity.cooldown) return;
+
+    // Cooldown 1,5 detik supaya 1 tindakan (misal Alt+Tab) tidak terhitung 2 kali
+    window.examSecurity.cooldown = true;
+    setTimeout(() => {
+      window.examSecurity.cooldown = false;
+    }, 1500);
+
+    window.examSecurity.violations++;
+    const total = window.examSecurity.violations;
+    const max = window.examSecurity.maxViolations;
+
+    // Update teks pill status di panel pengawas
+    const statusPill = document.getElementById("exam-lockdown-status-pill");
+    if (statusPill) {
+      statusPill.textContent = `⚠️ Pelanggaran: ${total} / ${max}`;
+      statusPill.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/30 text-rose-200 border border-rose-400/50";
+    }
+
+    if (total >= max) {
+      window.examSecurity.isActive = false;
+      alert(
+        `PERINGATAN KERAS!\n\nAnda telah mencapai batas pelanggaran (${total}/${max}).\nPelanggaran terakhir: ${alasan}.\nUjian dihentikan dan jawaban akan otomatis dikumpulkan.`
+      );
+
+      // TODO: Panggil fungsi submit/selesai ujian otomatis milik Anda di sini
+      // Contoh: if (typeof window.submitSumatif === "function") window.submitSumatif();
+    } else {
+      alert(
+        `PERINGATAN PENGAWAS (${total}/${max})!\n\nTerdeteksi: ${alasan}.\nHarap tetap berada di halaman ujian dan jangan menekan ESC.`
+      );
+    }
+  };
+
+  // 1. Deteksi keluar dari tab browser / minimize
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && window.examSecurity.detectTab) {
+      window.recordExamViolation("Keluar dari tab ujian");
+    }
+  });
+
+  // 2. Deteksi kehilangan fokus jendela (klik aplikasi lain / Alt+Tab)
+  window.addEventListener("blur", () => {
+    if (window.examSecurity.detectTab) {
+      window.recordExamViolation("Meninggalkan fokus jendela ujian");
+    }
+  });
+
+  // 3. Deteksi menekan tombol ESC
+  document.addEventListener("keydown", (e) => {
+    if (!window.examSecurity.isActive) return;
+
+    if (e.key === "Escape" || e.keyCode === 27) {
+      e.preventDefault();
+      window.recordExamViolation("Menekan tombol ESC");
+    }
+  });
+
+  // 4. Deteksi keluar dari mode Fullscreen (termasuk jika disebabkan tombol ESC)
+  document.addEventListener("fullscreenchange", () => {
+    if (
+      window.examSecurity.isActive &&
+      window.examSecurity.fullscreenAntiCopy &&
+      !document.fullscreenElement
+    ) {
+      window.recordExamViolation("Keluar dari mode layar penuh (Fullscreen)");
+    }
+  });
+</script>
 </body>
 </html>
