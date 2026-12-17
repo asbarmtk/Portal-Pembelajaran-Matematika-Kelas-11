@@ -3711,7 +3711,10 @@
           // 2. Jalankan berulang (loop) agar \sqrt dan \frac yang bersarang ikut terkonversi
           for (let i = 0; i < 4; i++) {
             tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
-            tex = tex.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
+            tex = tex.replace(
+  /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+  '<span style="display:inline-table; vertical-align:middle; text-align:center; border-collapse:collapse; margin:0 2px; font-size:0.9em; line-height:1.1;"><span style="display:table-row;"><span style="display:table-cell; border-bottom:1px solid #0f172a; padding:0 3px;">$1</span></span><span style="display:table-row;"><span style="display:table-cell; padding:0 3px;">$2</span></span></span>'
+);
           }
 
           // 3. Konversi pangkat (^{...} dan ^a) serta indeks (_{...} dan _a)
