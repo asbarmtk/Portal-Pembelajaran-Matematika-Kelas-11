@@ -3321,7 +3321,7 @@
         // ----------------------------------------------------
 
         renderSumatifWorkspace();
-        showToast(isAuto ? `Ujian dikumpulkan otomatis! Skor TKA: ${finalScore}/100` : `Tes Sumatif TKA selesai! Skor Anda: ${finalScore}/100`, "🎓");
+        showToast(autoTriggered ? `Ujian dikumpulkan otomatis! Skor TKA: ${finalScore}/100` : `Tes Sumatif TKA selesai! Skor Anda: ${finalScore}/100`, "🎓");
       }
 
       // =========================================================================
@@ -3448,7 +3448,7 @@
                     <td class="p-3 text-center font-bold">${s.studentClass}</td>
                     <td class="p-3"><span class="px-2 py-0.5 rounded bg-sky-100 text-pesantren-900 text-[11px] font-bold mr-1">${s.category}</span><span class="text-slate-800 font-semibold">${s.title}</span></td>
                     <td class="p-3 text-center"><span class="px-2.5 py-1 rounded-full font-extrabold ${s.score >= 75 ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${s.score}</span></td>
-                    <td class="p-3 text-center"><button onclick="window.exportSingleScorePDF(${s.id})" class="px-3 py-1.5 rounded-lg bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs font-bold">PDF A4</button></td>
+                    <td class="p-3 text-center"><button onclick="window.exportScoreRecordPDF(${s.id})" class="px-3 py-1.5 rounded-lg bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs font-bold">PDF A4</button></td>
                   </tr>
                 `).join("")}
               </tbody>
@@ -3650,7 +3650,6 @@
                 <span style="color:${d.earned >= 100 ? "#047857" : (d.earned > 0 ? "#b45309" : "#b91c1c")};">Skor Butir: ${d.earned}%</span>
               </div>
               <div style="color:#0f172a;margin-bottom:6px;line-height:1.5;">${d.stem}</div>
-              ${renderReportQuestionOptionsHTML(d)}
               <div style="color:#1e293b;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 8px;border-radius:6px;font-size:11px;line-height:1.45;">
                 <strong style="color:#0b2952;">Pembahasan:</strong> ${d.explanation}
               </div>
@@ -3677,20 +3676,20 @@
       function exportLastQuizResultPDF() {
         if (!lastQuizResultSnapshot) return;
         const html = buildScoreReportHTML(lastQuizResultSnapshot);
-        generateA4PdfViaVisibleOverlay(html, `Hasil_Kuis_Matematika_XI_${lastQuizResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
+        generateAndDownloadA4PDF(html, `Hasil_Kuis_Matematika_XI_${lastQuizResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
       }
 
       function exportLastSumatifResultPDF() {
         if (!lastSumatifResultSnapshot) return;
         const html = buildScoreReportHTML(lastSumatifResultSnapshot);
-        generateA4PdfViaVisibleOverlay(html, `Hasil_Tes_Sumatif_TKA_XI_${lastSumatifResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
+        generateAndDownloadA4PDF(html, `Hasil_Tes_Sumatif_TKA_XI_${lastSumatifResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
       }
 
       function exportScoreRecordPDF(id) {
         const rec = cachedScores.find(s => s.id === id);
         if (!rec) return;
         const html = buildScoreReportHTML(rec);
-        generateA4PdfViaVisibleOverlay(html, `Laporan_Nilai_XI_${rec.studentName.replace(/\s+/g, "_")}.pdf`);
+        generateAndDownloadA4PDF(html, `Laporan_Nilai_XI_${rec.studentName.replace(/\s+/g, "_")}.pdf`);
       }
 
       function exportRekapPDF() {
@@ -3728,7 +3727,7 @@
           </table>
           ${buildOfficialSignatureHTML()}
         `;
-        generateA4PdfViaVisibleOverlay(html, "Rekap_Nilai_Matematika_Kelas_XI_SMAS_Buqatun_Mubarakah.pdf");
+        generateAndDownloadA4PDF(html, "Rekap_Nilai_Matematika_Kelas_XI_SMAS_Buqatun_Mubarakah.pdf");
       }
 
       // =========================================================================
