@@ -3711,13 +3711,7 @@
           // 2. Jalankan berulang (loop) agar \sqrt dan \frac yang bersarang ikut terkonversi
           for (let i = 0; i < 4; i++) {
             tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
-            tex = tex.replace(
-  /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
-  function(match, num, den) {
-    const encoded = encodeURIComponent(`\\frac{${num}}{${den}}`);
-    return `<img src="https://latex.codecogs.com/png.image?\\dpi{110}\\inline&space;${encoded}" style="vertical-align:middle;" alt="${num}/${den}" />`;
-  }
-);
+            tex = tex.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
           }
 
           // 3. Konversi pangkat (^{...} dan ^a) serta indeks (_{...} dan _a)
