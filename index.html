@@ -3616,36 +3616,37 @@
   // Tunggu sebentar agar font KaTeX selesai dimuat
   await new Promise(r => setTimeout(r, 300));
 
-  // 2. Ubah setiap elemen rumus KaTeX (.katex-display & .katex) menjadi gambar PNG
+  // 2. Pastikan font KaTeX siap, lalu ubah setiap rumus menjadi gambar PNG
+  if (document.fonts && document.fonts.ready) {
+    await document.fonts.ready;
+  }
+  await new Promise(r => setTimeout(r, 400));
+
   const mathNodes = Array.from(tempContainer.querySelectorAll(".katex-display, .katex")).filter(el => {
-    // Hindari memotret .katex yang berada di dalam .katex-display (agar tidak dobel)
     return !(el.classList.contains("katex") && el.closest(".katex-display"));
   });
 
-  if (typeof html2canvas === "function") {
+  if (typeof window.html2canvas === "function") {
     for (const node of mathNodes) {
       try {
         const isDisplay = node.classList.contains("katex-display");
-        const canvas = await html2canvas(node, {
-          scale: 2, // Resolusi tinggi agar rumus tajam
+        const canvas = await window.html2canvas(node, {
+          scale: 2,
           backgroundColor: "#ffffff",
           logging: false
         });
-       const img = document.createElement("img");
+        const img = document.createElement("img");
         img.src = canvas.toDataURL("image/png");
 
-        // Hitung ukuran proporsional (dibagi 2 karena scale: 2)
         const targetW = Math.round(canvas.width / 2);
         const targetH = Math.round(canvas.height / 2);
 
-        // WAJIB: Gunakan atribut HTML width & height langsung agar terbaca akurat di MS Word & Google Docs
         img.setAttribute("width", targetW);
         img.setAttribute("height", targetH);
         img.style.width = targetW + "px";
         img.style.height = targetH + "px";
 
         if (isDisplay) {
-          // Bungkus rumus blok ($$...$$) di dalam paragraf rata tengah
           const p = document.createElement("p");
           p.setAttribute("align", "center");
           p.style.textAlign = "center";
@@ -3653,13 +3654,17 @@
           p.appendChild(img);
           node.parentNode.replaceChild(p, node);
         } else {
-          // Rumus di dalam kalimat ($...$) disejajarkan dengan teks
           img.setAttribute("align", "absmiddle");
           img.style.verticalAlign = "middle";
           img.style.display = "inline";
           node.parentNode.replaceChild(img, node);
         }
+      } catch (err) {
+        console.warn("Gagal mengonversi rumus:", err);
+      }
     }
+  } else {
+    showToast("Library html2canvas belum termuat, pastikan koneksi internet aktif.", "⚠️");
   }
 
   // 3. Perbaiki Kop Surat & Tanda Tangan menjadi tabel agar rapi di Google Docs
