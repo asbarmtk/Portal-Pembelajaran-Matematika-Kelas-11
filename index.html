@@ -3595,38 +3595,87 @@
       }
 
       function generateAndDownloadDOCX(rawHtml, filename) {
-        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const wrapper = document.createElement("div");
-        wrapper.innerHTML = rawHtml;
-        wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
+  const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const wrapper = document.createElement("div");
+  wrapper.innerHTML = rawHtml;
+  wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
 
-        const fullDocHtml = `
-          <!DOCTYPE html>
-          <html><head><meta charset="utf-8" /><style>
-            body { font-family: Arial, sans-serif; font-size: 11pt; color: #000; }
-            table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-            th, td { border: 1px solid #666; padding: 6px; }
-          </style></head><body>${wrapper.innerHTML}</body></html>
-        `;
-        if (window.htmlDocx && typeof window.htmlDocx.asBlob === "function") {
-          const blob = window.htmlDocx.asBlob(fullDocHtml);
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${safeName}.docx`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast(`File "${safeName}.docx" berhasil diunduh!`, "📝");
-        } else {
-          const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${safeName}.doc`;
-          a.click();
-          URL.revokeObjectURL(url);
-        }
-      }
+  // Ubah kontainer Kop Surat (flex) menjadi tabel agar rapi di Word & Google Docs
+  const kop = wrapper.querySelector(".border-b-4");
+  if (kop) {
+    kop.outerHTML = `
+      <table style="width:100%; border-collapse:collapse; border:none; border-bottom:3px double #0b2952; margin-bottom:16px;">
+        <tr>
+          <td style="width:15%; border:none; text-align:center; vertical-align:middle; padding:6px;">
+            <div style="background:#0b2952; color:#e5c14b; font-weight:bold; font-size:18pt; padding:8px; border:1px solid #e5c14b;">∑</div>
+            <div style="font-size:7pt; font-weight:bold; color:#0b2952;">KELAS XI</div>
+          </td>
+          <td style="width:70%; border:none; text-align:center; vertical-align:middle; padding:6px;">
+            <p style="margin:0; font-size:9pt; font-weight:bold; color:#103b75; text-transform:uppercase;">Pondok Pesantren Darul Aman Gombara</p>
+            <h2 style="margin:2px 0; font-size:14pt; font-weight:bold; color:#071b36; text-transform:uppercase;">SMAS Buq'atun Mubarakah Makassar</h2>
+            <p style="margin:0; font-size:9pt; color:#475569;">Perangkat Pembelajaran Kurikulum Merdeka • Mata Pelajaran Matematika Kelas XI (Fase F)</p>
+          </td>
+          <td style="width:15%; border:none; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155; padding:6px;">
+            <strong>Tahun Ajaran</strong><br>2026 / 2027<br><strong>Kelas XI</strong>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  // Ubah kontainer Tanda Tangan (grid) menjadi tabel 2 kolom
+  const sig = wrapper.querySelector(".mt-8.pt-4.border-t");
+  if (sig) {
+    sig.outerHTML = `
+      <table style="width:100%; border-collapse:collapse; border:none; margin-top:24px;">
+        <tr>
+          <td style="width:50%; border:none; text-align:left; vertical-align:top; font-size:10pt; padding-top:12px;">
+            Mengetahui,<br>
+            <strong>Kepala SMAS Buq'atun Mubarakah</strong>
+            <br><br><br><br>
+            <strong style="text-decoration:underline; color:#071b36;">Drs. Mashuri, M.Pd.</strong><br>
+            <span style="font-size:9pt; color:#475569;">NIP. 196701311997021002</span>
+          </td>
+          <td style="width:50%; border:none; text-align:right; vertical-align:top; font-size:10pt; padding-top:12px;">
+            Makassar, ..............2026<br>
+            <strong>Guru Matematika</strong>
+            <br><br><br><br>
+            <strong style="text-decoration:underline; color:#071b36;">Asbar, S.Pd., Gr.</strong><br>
+            <span style="font-size:9pt; color:#475569;">NUPTK. 8156769670130103</span>
+          </td>
+        </tr>
+      </table>
+    `;
+  }
+
+  const fullDocHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="utf-8" />
+      <style>
+        body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.4; }
+        table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+        th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
+        td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
+        h2, h3, h4 { color: #0b2952; }
+      </style>
+    </head>
+    <body>${wrapper.innerHTML}</body>
+    </html>
+  `;
+
+  // Gunakan .doc (HTML-Word) agar bisa dibuka normal di Google Docs maupun MS Word
+  const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${safeName}.doc`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`File "${safeName}.doc" berhasil diunduh (Kompatibel Word & Google Docs)!`, "📝");
+}
 
       function downloadFromPreviewA4PDF() { closePrintModal(); generateAndDownloadA4PDF(currentPrintRawHTML, currentPrintFilename); }
       function downloadFromPreviewDOCX() { generateAndDownloadDOCX(currentPrintRawHTML, currentPrintFilename); }
