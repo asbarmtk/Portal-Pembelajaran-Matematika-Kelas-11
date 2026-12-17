@@ -3307,8 +3307,21 @@
         record.id = newId;
         cachedScores.push(record);
         lastSumatifResultSnapshot = record;
+       
+        // --- TAMBAHAN KODE SIMPAN ONLINE KE GOOGLE SHEETS ---
+        const urlScript = "https://script.google.com/macros/s/AKfycbxaAHU9qyKgz3FxhoC9WT3i1eYCGVD2C5UhIPBKYoowIacyTaso3YuALXmJvCoGNwZQ/exec";
+        fetch(urlScript, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record)
+        })
+        .then(() => showToast("Hasil tes berhasil tersinkron ke server online!", "☁️"))
+        .catch(() => showToast("Offline: Hasil tersimpan di perangkat ini.", "⚠️"));
+        // ----------------------------------------------------
+
         renderSumatifWorkspace();
-        showToast(autoTriggered ? `Ujian dikumpulkan otomatis. Skor: ${finalScore}` : `Tes Sumatif selesai! Skor: ${finalScore} / 100`, "🎓");
+        showToast(isAuto ? `Ujian dikumpulkan otomatis! Skor TKA: ${finalScore}/100` : `Tes Sumatif TKA selesai! Skor Anda: ${finalScore}/100`, "🎓");
       }
 
       // =========================================================================
@@ -3607,11 +3620,13 @@
         if (!container) return;
         generateAndDownloadA4PDF(container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
       }
+      
       function exportCurrentDocDOCX() {
         const container = document.getElementById("perangkat-doc-container");
         if (!container) return;
         generateAndDownloadDOCX(container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
       }
+      
       function printCurrentDocA4() {
         const container = document.getElementById("perangkat-doc-container");
         if (!container) return;
@@ -3619,59 +3634,101 @@
       }
 
       function buildScoreReportHTML(record) {
-        const rows = (record.details || []).map(d => `
-          <tr class="border-b border-slate-300 text-xs">
-            <td class="p-2 text-center font-bold">${d.no}</td>
-            <td class="p-2 uppercase text-[10px] font-bold">${d.type}</td>
-            <td class="p-2">${d.stem}</td>
-            <td class="p-2 text-center font-extrabold">${d.earned}%</td>
-          </tr>
-        `).join("");
+        const typeLabelMap = {
+          pg: "Pilihan Ganda",
+          pgk: "PGK Benar/Salah",
+          mcma: "PGK Pilih >1 Jawaban",
+          matching: "Menjodohkan"
+        };
+
+        const rows = (record.details || []).map(d => {
+          const typeLabel = d.type ? ` (${typeLabelMap[d.type] || d.type.toUpperCase()})` : "";
+          return `
+            <div class="p-3 rounded-xl border border-slate-300 mb-3 pdf-avoid-break text-xs" style="box-sizing:border-box;width:100%;word-break:break-word;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#071b36;margin-bottom:4px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;">
+                <span>Soal No. ${d.no}${typeLabel}</span>
+                <span style="color:${d.earned >= 100 ? "#047857" : (d.earned > 0 ? "#b45309" : "#b91c1c")};">Skor Butir: ${d.earned}%</span>
+              </div>
+              <div style="color:#0f172a;margin-bottom:6px;line-height:1.5;">${d.stem}</div>
+              ${renderReportQuestionOptionsHTML(d)}
+              <div style="color:#1e293b;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 8px;border-radius:6px;font-size:11px;line-height:1.45;">
+                <strong style="color:#0b2952;">Pembahasan:</strong> ${d.explanation}
+              </div>
+            </div>
+          `;
+        }).join("");
+
         return `
-          ${buildOfficialKopHTML("LAPORAN HASIL EVALUASI BELAJAR — KELAS XI")}
-          <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200 mb-4">
+          ${buildOfficialKopHTML(`LAPORAN HASIL EVALUASI & PEMBAHASAN — ${record.category.toUpperCase()}`)}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:11px;background:#f8fafc;padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;margin-bottom:12px;">
             <div><strong>Nama Santri:</strong> ${record.studentName}</div>
             <div><strong>Kelas / Rombel:</strong> ${record.studentClass}</div>
-            <div><strong>Kategori:</strong> ${record.category}</div>
             <div><strong>Waktu Selesai:</strong> ${record.date}</div>
-            <div class="col-span-2"><strong>Materi / Paket:</strong> ${record.title}</div>
-            <div><strong>Skor Akhir:</strong> <strong class="text-base">${record.score} / 100</strong></div>
-            <div><strong>Integritas Ujian:</strong> ${record.integrityNote || "Terverifikasi"}</div>
+            <div><strong>Nilai Akhir:</strong> <span style="font-size:13px;font-weight:800;color:#0b2952;">${record.score} / 100</span> (${record.score >= 83 ? "TUNTAS (≥ 83)" : "REMEDIAL (< 83)"})</div>
+            <div style="grid-column:1 / -1;"><strong>Paket Evaluasi:</strong> ${record.title}</div>
+            ${record.lockdownStatus ? `<div style="grid-column:1 / -1;"><strong>Catatan Pengawas Ujian:</strong> ${record.lockdownStatus}</div>` : ""}
           </div>
-          <table class="w-full border-collapse border border-slate-300">
-            <thead><tr class="bg-pesantren-900 text-white text-xs"><th class="p-2 w-10">No</th><th class="p-2 w-24">Tipe</th><th class="p-2 text-left">Ringkasan Soal</th><th class="p-2 w-20">Skor</th></tr></thead>
-            <tbody>${rows}</tbody>
-          </table>
+          <h4 style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0b2952;margin-bottom:8px;">Naskah Soal Lengkap, Pilihan Jawaban & Pembahasan:</h4>
+          ${rows}
           ${buildOfficialSignatureHTML()}
         `;
       }
 
-      function exportLastQuizResultPDF() { if (lastQuizResultSnapshot) generateAndDownloadA4PDF(buildScoreReportHTML(lastQuizResultSnapshot), `Hasil_Kuis_KelasXI_${lastQuizResultSnapshot.studentName}`); }
-      function exportLastSumatifResultPDF() { if (lastSumatifResultSnapshot) generateAndDownloadA4PDF(buildScoreReportHTML(lastSumatifResultSnapshot), `Hasil_TKA_KelasXI_${lastSumatifResultSnapshot.studentName}`); }
-      function exportSingleScorePDF(id) {
-        const rec = cachedScores.find(s => s.id === id);
-        if (rec) generateAndDownloadA4PDF(buildScoreReportHTML(rec), `Laporan_Nilai_${rec.studentName}`);
+      function exportLastQuizResultPDF() {
+        if (!lastQuizResultSnapshot) return;
+        const html = buildScoreReportHTML(lastQuizResultSnapshot);
+        generateA4PdfViaVisibleOverlay(html, `Hasil_Kuis_Matematika_XI_${lastQuizResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
       }
+
+      function exportLastSumatifResultPDF() {
+        if (!lastSumatifResultSnapshot) return;
+        const html = buildScoreReportHTML(lastSumatifResultSnapshot);
+        generateA4PdfViaVisibleOverlay(html, `Hasil_Tes_Sumatif_TKA_XI_${lastSumatifResultSnapshot.studentName.replace(/\s+/g, "_")}.pdf`);
+      }
+
+      function exportScoreRecordPDF(id) {
+        const rec = cachedScores.find(s => s.id === id);
+        if (!rec) return;
+        const html = buildScoreReportHTML(rec);
+        generateA4PdfViaVisibleOverlay(html, `Laporan_Nilai_XI_${rec.studentName.replace(/\s+/g, "_")}.pdf`);
+      }
+
       function exportRekapPDF() {
-        const rows = cachedScores.map((s, i) => `
+        if (!cachedScores.length) {
+          showToast("Belum ada data nilai untuk dicetak ke PDF.", "⚠️");
+          return;
+        }
+        const rows = cachedScores.map((s, idx) => `
           <tr class="border-b border-slate-300 text-xs">
-            <td class="p-2 text-center">${i + 1}</td>
+            <td class="p-2 text-center">${idx + 1}</td>
             <td class="p-2">${s.date}</td>
             <td class="p-2 font-bold">${s.studentName}</td>
             <td class="p-2 text-center">${s.studentClass}</td>
-            <td class="p-2">${s.category}: ${s.title}</td>
+            <td class="p-2">${s.category}</td>
+            <td class="p-2">${s.title} ${s.lockdownStatus ? `(${s.lockdownStatus})` : ""}</td>
             <td class="p-2 text-center font-extrabold">${s.score}</td>
           </tr>
         `).join("");
+
         const html = `
-          ${buildOfficialKopHTML("REKAPITULASI NILAI MATEMATIKA KELAS XI")}
-          <table class="w-full border-collapse border border-slate-300">
-            <thead><tr class="bg-pesantren-900 text-white text-xs"><th class="p-2 w-10">No</th><th class="p-2">Waktu</th><th class="p-2">Nama Santri</th><th class="p-2">Kelas</th><th class="p-2">Evaluasi</th><th class="p-2">Nilai</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="6" class="p-4 text-center">Belum ada data nilai.</td></tr>'}</tbody>
+          ${buildOfficialKopHTML("REKAPITULASI NILAI EVALUASI MATEMATIKA KELAS XI")}
+          <table class="w-full border-collapse border border-slate-300 text-left mb-4">
+            <thead>
+              <tr class="bg-pesantren-900 text-white text-xs">
+                <th class="p-2 text-center">No</th>
+                <th class="p-2">Tanggal</th>
+                <th class="p-2">Nama Santri</th>
+                <th class="p-2 text-center">Kelas</th>
+                <th class="p-2">Kategori</th>
+                <th class="p-2">Judul Evaluasi</th>
+                <th class="p-2 text-center">Nilai</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
           </table>
           ${buildOfficialSignatureHTML()}
         `;
-        generateAndDownloadA4PDF(html, "Rekap_Nilai_Matematika_Kelas_XI");
+        generateA4PdfViaVisibleOverlay(html, "Rekap_Nilai_Matematika_Kelas_XI_SMAS_Buqatun_Mubarakah.pdf");
       }
 
       // =========================================================================
