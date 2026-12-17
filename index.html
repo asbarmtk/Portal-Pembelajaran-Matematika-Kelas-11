@@ -3418,71 +3418,101 @@
       // =========================================================================
       // 16. TAB 5: REKAP NILAI & ARSIP
       // =========================================================================
-     function renderTugasTab() {
-        populateTugasMeetingSelect();
-        const linkBtn = document.getElementById("btn-open-gdrive-folder");
-        if (linkBtn) linkBtn.href = gdriveConfig.folderUrl || DEFAULT_GDRIVE_FOLDER_URL;
-        const wrap = document.getElementById("tugas-history-wrapper");
-        const history = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
-        if (!history.length) {
-          wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Belum ada riwayat tugas yang dikirim.</div>`;
+      function renderRekapTab() {
+        const filter = document.getElementById("filter-rekap-category")?.value || "all";
+        const wrap = document.getElementById("rekap-table-wrapper");
+        const filesWrap = document.getElementById("all-files-list");
+
+        if (wrap) {
+          const filtered = filter === "all" ? cachedScores : cachedScores.filter(s => s.category === filter);
+          if (!filtered.length) {
+            wrap.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Belum ada data nilai evaluasi tersimpan.</div>`;
+          } else {
+            wrap.innerHTML = `
+              <table class="w-full border-collapse border border-slate-200 text-xs">
+                <thead>
+                  <tr class="bg-pesantren-900 text-white">
+                    <th class="p-2.5 text-center">No</th>
+                    <th class="p-2.5 text-left">Tanggal</th>
+                    <th class="p-2.5 text-left">Nama Santri</th>
+                    <th class="p-2.5 text-center">Kelas</th>
+                    <th class="p-2.5 text-left">Kategori</th>
+                    <th class="p-2.5 text-left">Judul Evaluasi</th>
+                    <th class="p-2.5 text-center">Nilai</th>
+                    <th class="p-2.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filtered.map((s, idx) => `
+                    <tr class="border-b border-slate-200 hover:bg-sky-50/50">
+                      <td class="p-2.5 text-center font-bold">${idx + 1}</td>
+                      <td class="p-2.5 text-slate-500">${s.date}</td>
+                      <td class="p-2.5 font-extrabold text-pesantren-950">${s.studentName}</td>
+                      <td class="p-2.5 text-center font-bold">${s.studentClass}</td>
+                      <td class="p-2.5">${s.category}</td>
+                      <td class="p-2.5">${s.title}</td>
+                      <td class="p-2.5 text-center font-extrabold text-pesantren-900">${s.score}</td>
+                      <td class="p-2.5 text-center">
+                        <button onclick="window.exportScoreRecordPDF(${s.id})" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-pesantren-900 font-bold">PDF</button>
+                      </td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            `;
+          }
+        }
+
+        if (filesWrap) {
+          if (!cachedFiles.length) {
+            filesWrap.innerHTML = `<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-2xl border border-dashed border-slate-300">Belum ada file lampiran yang diunggah guru.</div>`;
+          } else {
+            filesWrap.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${cachedFiles.map(f => `
+                  <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs">
+                    <div class="min-w-0">
+                      <p class="font-extrabold text-pesantren-950 truncate">${f.title}</p>
+                      <p class="text-[11px] text-slate-500 truncate">${f.scope} • ${(f.size / 1024).toFixed(1)} KB</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <a href="${f.dataUrl}" download="${f.name}" class="px-2.5 py-1.5 rounded-lg bg-pesantren-800 text-white font-bold">Unduh</a>
+                      ${state.teacherMode ? `<button onclick="window.deleteUploadedFile(${f.id})" class="px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">Hapus</button>` : ""}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            `;
+          }
+        }
+      }
+
+      async function clearAllScores() {
+        if (!state.teacherMode) return;
+        await dbClear("scores");
+        cachedScores = [];
+        renderRekapTab();
+        showToast("Seluruh data nilai telah dihapus.", "🗑️");
+      }
+
+      function exportScoresCSV() {
+        if (!cachedScores.length) {
+          showToast("Belum ada data nilai untuk diekspor.", "⚠️");
           return;
         }
-        wrap.innerHTML = `
-          <table class="w-full border-collapse border border-slate-200 text-xs">
-            <thead>
-              <tr class="bg-pesantren-900 text-white">
-                <th class="p-2.5 text-center">No</th>
-                <th class="p-2.5 text-left">Waktu Kirim</th>
-                <th class="p-2.5 text-left">Nama Santri</th>
-                <th class="p-2.5 text-center">Kelas</th>
-                <th class="p-2.5 text-left">Materi / Pertemuan</th>
-                <th class="p-2.5 text-left">Nama File</th>
-                <th class="p-2.5 text-center">Status Drive</th>
-                ${state.teacherMode ? `<th class="p-2.5 text-center">Aksi</th>` : ""}
-              </tr>
-            </thead>
-            <tbody>
-              ${history.map((item, i) => `
-                <tr class="border-b border-slate-200 hover:bg-sky-50/50">
-                  <td class="p-2.5 text-center font-bold">${i + 1}</td>
-                  <td class="p-2.5 text-slate-500">${item.date}</td>
-                  <td class="p-2.5 font-extrabold text-pesantren-950">${item.studentName}</td>
-                  <td class="p-2.5 text-center font-bold">${item.studentClass}</td>
-                  <td class="p-2.5">${item.meeting}</td>
-                  <td class="p-2.5 font-mono text-[11px]">${item.fileName}</td>
-                  <td class="p-2.5 text-center">
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">${item.status}</span>
-                  </td>
-                  ${state.teacherMode ? `
-                    <td class="p-2.5 text-center">
-                      <button onclick="window.deleteTugasHistoryItem(${i})" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold" title="Hapus riwayat ini">✕</button>
-                    </td>
-                  ` : ""}
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
-      }
-
-      async function deleteTugasHistoryItem(origIndex) {
-        if (!state.teacherMode) return;
-        const tugasList = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
-        if (origIndex < 0 || origIndex >= tugasList.length) return;
-        tugasList.splice(origIndex, 1);
-        cachedEdits["tugas_history_xi"] = JSON.stringify(tugasList);
-        await dbPut("edits", { key: "tugas_history_xi", value: cachedEdits["tugas_history_xi"] });
-        renderTugasTab();
-        showToast("Riwayat tugas berhasil dihapus.", "🗑️");
-      }
-
-      async function clearAllTugasHistory() {
-        if (!state.teacherMode) return;
-        cachedEdits["tugas_history_xi"] = "[]";
-        await dbPut("edits", { key: "tugas_history_xi", value: "[]" });
-        renderTugasTab();
-        showToast("Seluruh riwayat tugas telah dikosongkan.", "🗑️");
+        const headers = ["No", "Tanggal", "Nama Santri", "Kelas", "Kategori", "Judul", "Nilai"];
+        const rows = cachedScores.map((s, i) => [
+          i + 1, `"${s.date}"`, `"${s.studentName}"`, s.studentClass, `"${s.category}"`, `"${s.title}"`, s.score
+        ]);
+        const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Rekap_Nilai_Matematika_Kelas_XI.csv";
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("File CSV nilai berhasil diunduh!", "📊");
       }
 
       // =========================================================================
@@ -3878,7 +3908,7 @@
         wrap.innerHTML = `
           <table class="w-full border-collapse border border-slate-200 text-xs">
             <thead>
-             <tr class="bg-pesantren-900 text-white">
+              <tr class="bg-pesantren-900 text-white">
                 <th class="p-2.5 text-center">No</th>
                 <th class="p-2.5 text-left">Waktu Kirim</th>
                 <th class="p-2.5 text-left">Nama Santri</th>
@@ -3890,8 +3920,8 @@
               </tr>
             </thead>
             <tbody>
-              ${history.map(h => `
-               <tr class="border-b border-slate-200 hover:bg-sky-50/50">
+              ${history.map((item, i) => `
+                <tr class="border-b border-slate-200 hover:bg-sky-50/50">
                   <td class="p-2.5 text-center font-bold">${i + 1}</td>
                   <td class="p-2.5 text-slate-500">${item.date}</td>
                   <td class="p-2.5 font-extrabold text-pesantren-950">${item.studentName}</td>
@@ -3903,7 +3933,7 @@
                   </td>
                   ${state.teacherMode ? `
                     <td class="p-2.5 text-center">
-                      <button onclick="window.deleteTugasHistoryItem(${origIndex})" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold" title="Hapus riwayat ini">✕</button>
+                      <button onclick="window.deleteTugasHistoryItem(${i})" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold" title="Hapus riwayat ini">✕</button>
                     </td>
                   ` : ""}
                 </tr>
@@ -3912,22 +3942,22 @@
           </table>
         `;
       }
-      
+
       async function deleteTugasHistoryItem(origIndex) {
         if (!state.teacherMode) return;
-        const tugasList = JSON.parse(cachedEdits["tugas_submissions_list"] || "[]");
+        const tugasList = JSON.parse(cachedEdits["tugas_history_xi"] || "[]");
         if (origIndex < 0 || origIndex >= tugasList.length) return;
         tugasList.splice(origIndex, 1);
-        cachedEdits["tugas_submissions_list"] = JSON.stringify(tugasList);
-        await dbPut("edits", { key: "tugas_submissions_list", value: cachedEdits["tugas_submissions_list"] });
+        cachedEdits["tugas_history_xi"] = JSON.stringify(tugasList);
+        await dbPut("edits", { key: "tugas_history_xi", value: cachedEdits["tugas_history_xi"] });
         renderTugasTab();
         showToast("Riwayat tugas berhasil dihapus.", "🗑️");
       }
 
       async function clearAllTugasHistory() {
         if (!state.teacherMode) return;
-        cachedEdits["tugas_submissions_list"] = "[]";
-        await dbPut("edits", { key: "tugas_submissions_list", value: "[]" });
+        cachedEdits["tugas_history_xi"] = "[]";
+        await dbPut("edits", { key: "tugas_history_xi", value: "[]" });
         renderTugasTab();
         showToast("Seluruh riwayat tugas telah dikosongkan.", "🗑️");
       }
