@@ -4067,6 +4067,19 @@
       // =========================================================================
       // 13. KUIS MATEMATIKA (40 PERTEMUAN)
       // =========================================================================
+function getQuizQuestionsForMeeting(meetingId) {
+  const editKey = `quiz_xii_p${meetingId}`;
+  if (cachedEdits[editKey]) {
+    try {
+      const parsed = JSON.parse(cachedEdits[editKey]);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    } catch (e) {}
+  }
+  return JSON.parse(JSON.stringify(EXPLICIT_QUIZZES_XI[String(meetingId)] || []));
+}
+      
       function startNewQuizSession() {
         const raw = getQuizQuestionsForMeeting(state.meetingId);
         quizState = {
@@ -5611,6 +5624,7 @@ function exportCurrentDocGoogleDocs() {
         syncSemesterSelectors();
         syncPerangkatSelectors();
         syncQuizSelectors();
+        renderQuizWorkspace();
         populateSumatifDropdown();
         populateTugasMeetingSelect();
         applyTeacherModeVisibility();
