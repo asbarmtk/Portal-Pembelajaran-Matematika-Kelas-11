@@ -1438,34 +1438,35 @@
       ];
 
       // =========================================================================
-      // 3. BANK SOAL KUIS (40 PERTEMUAN - MULTI TIPE TKA)
+      // 3. BANK SOAL KUIS LENGKAP (40 PERTEMUAN × 4 SOAL = 160 SOAL STANDAR TKA)
       // =========================================================================
       const EXPLICIT_QUIZZES_XI = {
+        // --- BAB 1: FUNGSI KOMPOSISI DAN FUNGSI INVERS (PERTEMUAN 1–10) ---
         1: [
           {
             type: "pg",
             stem: "Domain alami dari fungsi rasional $f(x) = \\frac{3x - 5}{x^2 - 9}$ adalah...",
             options: ["$\\{x \\in \\mathbb{R} \\mid x \\neq -3, x \\neq 3\\}$", "$\\{x \\in \\mathbb{R} \\mid x \\neq 3\\}$", "$\\{x \\in \\mathbb{R} \\mid x \\ge 3\\}$", "$\\{x \\in \\mathbb{R} \\mid x \\neq 9\\}$", "$x \\in \\mathbb{R}$"],
             answer: 0,
-            explanation: "Syarat penyebut tidak nol: $x^2 - 9 \\neq 0 \\Rightarrow (x-3)(x+3) \\neq 0 \\Rightarrow x \\neq 3$ dan $x \\neq -3$."
+            explanation: "Syarat penyebut tidak nol: $x^2 - 9 \\neq 0 \\Rightarrow x \\neq 3$ dan $x \\neq -3$."
           },
           {
             type: "pgk",
-            stem: "Perhatikan pernyataan mengenai konsep dasar fungsi berikut!",
+            stem: "Perhatikan pernyataan mengenai konsep dasar fungsi, domain, dan range berikut!",
             statements: [
               "Setiap fungsi pasti merupakan sebuah relasi.",
               "Domain fungsi $f(x) = \\sqrt{x - 4}$ adalah $x \\ge 4$.",
               "Setiap relasi pasti merupakan sebuah fungsi."
             ],
             answers: [true, true, false],
-            explanation: "Fungsi adalah relasi khusus, sehingga setiap fungsi adalah relasi (Benar), namun tidak semua relasi adalah fungsi (Salah)."
+            explanation: "Fungsi adalah relasi khusus, sehingga tidak semua relasi merupakan fungsi."
           },
           {
             type: "mcma",
             stem: "Pilih SEMUA nilai $x$ yang termasuk dalam domain fungsi $g(x) = \\frac{\\sqrt{x + 1}}{x - 2}$!",
             options: ["$x = -1$", "$x = 0$", "$x = 2$", "$x = 5$"],
             answers: [0, 1, 3],
-            explanation: "Syarat domain: $x + 1 \\ge 0 \\Rightarrow x \\ge -1$ dan $x \\neq 2$. Jadi $x = 2$ tidak termasuk domain."
+            explanation: "Syarat domain: $x + 1 \\ge 0 \\Rightarrow x \\ge -1$ dan $x \\neq 2$."
           },
           {
             type: "matching",
@@ -1475,7 +1476,512 @@
               { left: "$g(x) = \\sqrt{x - 5}$", right: "$x \\ge 5$" },
               { left: "$h(x) = 2x + 5$", right: "$x \\in \\mathbb{R}$" }
             ],
-            explanation: "Pecahan syarat penyebut $\\neq 0$; akar genap syarat $\\ge 0$; linear terdefinisi untuk semua real."
+            explanation: "Pecahan: penyebut $\\neq 0$; akar genap: dalam akar $\\ge 0$; linear: semua real."
+          }
+        ],
+        2: [
+          {
+            type: "pg",
+            stem: "Diketahui $f(x) = 3x - 2$ dan $g(x) = x + 5$. Nilai dari $(f + g)(2)$ adalah...",
+            options: ["$11$", "$9$", "$13$", "$7$", "$15$"],
+            answer: 0,
+            explanation: "$(f+g)(x) = 4x + 3$, maka $(f+g)(2) = 4(2) + 3 = 11$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui $f(x) = x^2 - 4$ dan $g(x) = x - 2$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "$(f - g)(x) = x^2 - x - 2$.",
+              "$\\left(\\frac{f}{g}\\right)(x) = x + 2$ untuk $x \\neq 2$.",
+              "Domain dari $(f \\cdot g)(x)$ adalah $x \\neq 2$."
+            ],
+            answers: [true, true, false],
+            explanation: "Domain perkalian dua polinomial adalah seluruh bilangan real ($x \\in \\mathbb{R}$)."
+          },
+          {
+            type: "mcma",
+            stem: "Jika $f(x) = \\sqrt{x + 2}$ dan $g(x) = \\frac{1}{x - 3}$, pilih SEMUA nilai $x$ yang ada di domain $(f \\cdot g)(x)$!",
+            options: ["$x = -2$", "$x = 0$", "$x = 3$", "$x = 4$"],
+            answers: [0, 1, 3],
+            explanation: "Irisan domain: $x \\ge -2$ dan $x \\neq 3$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan operasi aljabar dengan syarat domainnya!",
+            pairs: [
+              { left: "$(f + g)(x)$", right: "$D_f \\cap D_g$" },
+              { left: "$(f / g)(x)$", right: "$D_f \\cap D_g$ dan $g(x) \\neq 0$" },
+              { left: "$(f \\cdot g)(x)$", right: "$D_f \\cap D_g$" }
+            ],
+            explanation: "Khusus pembagian ditambah syarat penyebut $g(x) \\neq 0$."
+          }
+        ],
+        3: [
+          {
+            type: "pg",
+            stem: "Diketahui $f(x) = 2x + 3$ dan $g(x) = x^2 - 1$. Rumus $(f \\circ g)(x)$ adalah...",
+            options: ["$2x^2 + 1$", "$4x^2 + 12x + 8$", "$2x^2 + 5$", "$2x^2 - 1$", "$x^2 + 2x + 2$"],
+            answer: 0,
+            explanation: "$(f \\circ g)(x) = f(x^2 - 1) = 2(x^2 - 1) + 3 = 2x^2 + 1$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui $f(x) = x + 4$ dan $g(x) = 3x - 2$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "$(f \\circ g)(x) = 3x + 2$.",
+              "$(g \\circ f)(x) = 3x + 10$.",
+              "$(f \\circ g)(x) = (g \\circ f)(x)$."
+            ],
+            answers: [true, true, false],
+            explanation: "Komposisi fungsi secara umum tidak bersifat komutatif."
+          },
+          {
+            type: "mcma",
+            stem: "Jika $f(x) = x^2$ dan $g(x) = x - 1$, pilih SEMUA pernyataan yang benar!",
+            options: ["$(f \\circ g)(3) = 4$", "$(g \\circ f)(3) = 8$", "$(f \\circ g)(1) = 0$", "$(g \\circ f)(1) = 2$"],
+            answers: [0, 1, 2],
+            explanation: "$(g \\circ f)(1) = g(1) = 1 - 1 = 0$, bukan $2$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan komposisi dengan nilainya jika $f(x)=2x$ dan $g(x)=x+3$!",
+            pairs: [
+              { left: "$(f \\circ g)(1)$", right: "$8$" },
+              { left: "$(g \\circ f)(1)$", right: "$5$" },
+              { left: "$(f \\circ f)(2)$", right: "$8$" }
+            ],
+            explanation: "$f(g(1))=f(4)=8$; $g(f(1))=g(2)=5$; $f(f(2))=f(4)=8$."
+          }
+        ],
+        4: [
+          {
+            type: "pg",
+            stem: "Jika $f(x) = x + 1$, $g(x) = 2x$, dan $h(x) = x - 3$, nilai dari $(f \\circ g \\circ h)(2)$ adalah...",
+            options: ["$-1$", "$1$", "$-3$", "$3$", "$0$"],
+            answer: 0,
+            explanation: "$h(2) = -1 \\to g(-1) = -2 \\to f(-2) = -1$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan sifat-sifat fungsi komposisi berikut!",
+            statements: [
+              "Fungsi komposisi bersifat asosiatif: $(f \\circ (g \\circ h)) = ((f \\circ g) \\circ h)$.",
+              "Fungsi identitas $I(x) = x$ memenuhi $f \\circ I = I \\circ f = f$.",
+              "Fungsi komposisi selalu bersifat komutatif."
+            ],
+            answers: [true, true, false],
+            explanation: "Fungsi komposisi asosiatif dan beridentitas, tetapi tidak komutatif."
+          },
+          {
+            type: "mcma",
+            stem: "Diketahui $f(x) = x + 2$, $g(x) = 3x$, $h(x) = x^2$. Pilih SEMUA hasil yang benar!",
+            options: ["$(f \\circ g \\circ h)(1) = 5$", "$(h \\circ g \\circ f)(0) = 36$", "$(g \\circ f \\circ h)(2) = 18$", "$(f \\circ h \\circ g)(1) = 8$"],
+            answers: [0, 1, 2],
+            explanation: "$(f \\circ h \\circ g)(1) = f(h(3)) = f(9) = 11$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan sifat fungsi komposisi dengan rumus matematikanya!",
+            pairs: [
+              { left: "Asosiatif", right: "$(f \\circ g) \\circ h = f \\circ (g \\circ h)$" },
+              { left: "Identitas", right: "$f \\circ I = I \\circ f = f$" },
+              { left: "Tidak Komutatif", right: "$f \\circ g \\neq g \\circ f$" }
+            ],
+            explanation: "Tiga sifat utama operasi komposisi fungsi."
+          }
+        ],
+        5: [
+          {
+            type: "pg",
+            stem: "Diketahui $f(x) = 2x + 5$ dan $(f \\circ g)(x) = 6x - 1$. Rumus fungsi $g(x)$ adalah...",
+            options: ["$3x - 3$", "$3x + 2$", "$3x - 6$", "$6x - 6$", "$2x - 3$"],
+            answer: 0,
+            explanation: "$2g(x) + 5 = 6x - 1 \\Rightarrow 2g(x) = 6x - 6 \\Rightarrow g(x) = 3x - 3$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui $g(x) = x + 2$ dan $(f \\circ g)(x) = 3x + 7$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "Untuk mencari $f(x)$ digunakan permisalan $u = x + 2$.",
+              "Rumus $f(x) = 3x + 1$.",
+              "Nilai $f(0) = 7$."
+            ],
+            answers: [true, true, false],
+            explanation: "$f(0) = 3(0) + 1 = 1$, bukan $7$."
+          },
+          {
+            type: "mcma",
+            stem: "Jika $g(x) = 2x - 1$ dan $(f \\circ g)(x) = 4x^2 - 4x + 5$, pilih SEMUA pernyataan yang benar!",
+            options: ["$f(x) = x^2 + 4$", "$f(1) = 5$", "$f(0) = 4$", "$f(x) = x^2 - 4$"],
+            answers: [0, 1, 2],
+            explanation: "Karena $u^2 = (2x-1)^2 = 4x^2 - 4x + 1$, maka $f(u) = u^2 + 4$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan diketahui dengan strategi mencari fungsi awal!",
+            pairs: [
+              { left: "Diketahui $f$ dan $f \\circ g$, dicari $g$", right: "Substitusi langsung ke $f$" },
+              { left: "Diketahui $g$ dan $f \\circ g$, dicari $f$", right: "Permisalan $u = g(x)$" },
+              { left: "Diketahui $f(g(x)) = 2g(x)+1 = 4x+3$", right: "$g(x) = 2x + 1$" }
+            ],
+            explanation: "Dua metode utama menemukan fungsi awal dari komposisi."
+          }
+        ],
+        6: [
+          {
+            type: "pg",
+            stem: "Jika $f(3x - 1) = 6x + 5$, maka nilai $f^{-1}(17)$ adalah...",
+            options: ["$5$", "$2$", "$7$", "$11$", "$3$"],
+            answer: 0,
+            explanation: "$6x + 5 = 17 \\Rightarrow x = 2$. Maka $f^{-1}(17) = 3(2) - 1 = 5$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan syarat eksistensi fungsi invers berikut!",
+            statements: [
+              "Suatu fungsi memiliki invers jika dan hanya jika fungsi tersebut bijektif.",
+              "Fungsi bijektif berarti injektif sekaligus surjektif.",
+              "Domain fungsi $f^{-1}$ sama dengan domain fungsi $f$."
+            ],
+            answers: [true, true, false],
+            explanation: "Domain $f^{-1}$ sama dengan range (daerah hasil) dari $f$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar untuk $f = \\{(1, a), (2, b), (3, c)\\}$!",
+            options: ["$f$ adalah fungsi bijektif", "$f^{-1} = \\{(a,1),(b,2),(c,3)\\}$", "$f^{-1}(b) = 2$", "$f^{-1}(1) = a$"],
+            answers: [0, 1, 2],
+            explanation: "$f^{-1}$ memetakan dari kodomain ke domain sehingga $f^{-1}(a) = 1$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan jenis fungsi dengan pengertiannya!",
+            pairs: [
+              { left: "Injektif", right: "Beda input, beda output (satu-satu)" },
+              { left: "Surjektif", right: "Seluruh kodomain punya pasangan" },
+              { left: "Bijektif", right: "Injektif dan surjektif sekaligus" }
+            ],
+            explanation: "Syarat mutlak fungsi memiliki fungsi invers adalah bijektif."
+          }
+        ],
+        7: [
+          {
+            type: "pg",
+            stem: "Invers dari fungsi rasional $f(x) = \\frac{2x + 3}{x - 5}$ ($x \\neq 5$) adalah...",
+            options: ["$\\frac{5x + 3}{x - 2}, x \\neq 2$", "$\\frac{-5x + 3}{x + 2}, x \\neq -2$", "$\\frac{5x - 3}{x + 2}, x \\neq -2$", "$\\frac{2x - 3}{x + 5}, x \\neq -5$", "$\\frac{x - 5}{2x + 3}$"],
+            answer: 0,
+            explanation: "Tukar $a=2$ dan $d=-5$ lalu ubah tanda: $f^{-1}(x) = \\frac{5x + 3}{x - 2}$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui fungsi linear $f(x) = 4x - 8$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "$f^{-1}(x) = \\frac{x + 8}{4}$.",
+              "$f^{-1}(0) = 2$.",
+              "$f(2) = 4$."
+            ],
+            answers: [true, true, false],
+            explanation: "$f(2) = 4(2) - 8 = 0$, bukan $4$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar mengenai $f(x) = \\frac{ax + b}{cx + d}$!",
+            options: ["$f^{-1}(x) = \\frac{-dx + b}{cx - a}$", "Domain $f$ adalah $x \\neq -\\frac{d}{c}$", "Domain $f^{-1}$ adalah $x \\neq \\frac{a}{c}$", "Invers selalu berbentuk fungsi linear"],
+            answers: [0, 1, 2],
+            explanation: "Invers fungsi rasional linear kembali berbentuk fungsi rasional linear."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan fungsi linear dengan inversnya!",
+            pairs: [
+              { left: "$f(x) = x + 7$", right: "$f^{-1}(x) = x - 7$" },
+              { left: "$f(x) = 5x$", right: "$f^{-1}(x) = \\frac{x}{5}$" },
+              { left: "$f(x) = 3x - 9$", right: "$f^{-1}(x) = \\frac{x + 9}{3}$" }
+            ],
+            explanation: "Balikkan urutan operasi aljabar pada $x$."
+          }
+        ],
+        8: [
+          {
+            type: "pg",
+            stem: "Invers dari fungsi kuadrat $f(x) = x^2 - 6x + 11$ untuk domain $x \\ge 3$ adalah...",
+            options: ["$3 + \\sqrt{x - 2}$", "$3 - \\sqrt{x - 2}$", "$-3 + \\sqrt{x + 2}$", "$\\sqrt{x + 2} + 3$", "$3 + \\sqrt{x + 2}$"],
+            answer: 0,
+            explanation: "$y = (x-3)^2 + 2 \\Rightarrow x = 3 + \\sqrt{y-2}$ (positif karena $x \\ge 3$)."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan hubungan invers fungsi eksponensial dan logaritma berikut!",
+            statements: [
+              "Invers dari $f(x) = 2^{x - 3}$ adalah $f^{-1}(x) = \\log_2(x) + 3$.",
+              "Invers dari $g(x) = \\log_3(x)$ adalah $g^{-1}(x) = 3^x$.",
+              "Fungsi kuadrat memiliki invers tanpa perlu membatasi domain."
+            ],
+            answers: [true, true, false],
+            explanation: "Fungsi kuadrat wajib dibatasi domainnya agar menjadi injektif/bijektif."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pasangan fungsi dan inversnya yang TEPAT!",
+            options: ["$f(x)=5^x \\iff f^{-1}(x)=\\log_5(x)$", "$f(x)=x^2, x \\ge 0 \\iff f^{-1}(x)=\\sqrt{x}$", "$f(x)=10^x \\iff f^{-1}(x)=\\log(x)$", "$f(x)=2^x \\iff f^{-1}(x)=2^{-x}$"],
+            answers: [0, 1, 2],
+            explanation: "Invers $2^x$ adalah $\\log_2(x)$, bukan $2^{-x}$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan fungsi dengan inversnya!",
+            pairs: [
+              { left: "$f(x) = 3^x$", right: "$\\log_3(x)$" },
+              { left: "$f(x) = x^2 + 1 \\; (x \\ge 0)$", right: "$\\sqrt{x - 1}$" },
+              { left: "$f(x) = \\log_2(x)$", right: "$2^x$" }
+            ],
+            explanation: "Sifat dasar invers eksponen, logaritma, dan kuadrat."
+          }
+        ],
+        9: [
+          {
+            type: "pg",
+            stem: "Diketahui $f^{-1}(x) = x - 2$ dan $g^{-1}(x) = 3x$. Nilai dari $(f \\circ g)^{-1}(4)$ adalah...",
+            options: ["$6$", "$10$", "$2$", "$12$", "$8$"],
+            answer: 0,
+            explanation: "$(f \\circ g)^{-1}(4) = g^{-1}(f^{-1}(4)) = g^{-1}(2) = 3(2) = 6$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui $f(x) = 2x + 1$ dan $g(x) = x - 3$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "$(f \\circ g)^{-1}(x) = (g^{-1} \\circ f^{-1})(x)$.",
+              "$(f \\circ g)(x) = 2x - 5$.",
+              "$(f \\circ g)^{-1}(x) = \\frac{x - 5}{2}$."
+            ],
+            answers: [true, true, false],
+            explanation: "Invers dari $2x - 5$ adalah $\\frac{x + 5}{2}$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA identitas invers fungsi komposisi yang BENAR!",
+            options: [
+              "$(f \\circ g)^{-1} = g^{-1} \\circ f^{-1}$",
+              "$(f \\circ g \\circ h)^{-1} = h^{-1} \\circ g^{-1} \\circ f^{-1}$",
+              "$(f^{-1})^{-1} = f$",
+              "$(f \\circ g)^{-1} = f^{-1} \\circ g^{-1}$"
+            ],
+            answers: [0, 1, 2],
+            explanation: "Urutan invers komposisi harus selalu dibalik."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan ekspresi dengan bentuk ekuivalennya!",
+            pairs: [
+              { left: "$(f \\circ g)^{-1}(x)$", right: "$(g^{-1} \\circ f^{-1})(x)$" },
+              { left: "$(f^{-1})^{-1}(x)$", right: "$f(x)$" },
+              { left: "$(f \\circ f^{-1})(x)$", right: "$x$" }
+            ],
+            explanation: "Sifat baku invers komposisi fungsi."
+          }
+        ],
+        10: [
+          {
+            type: "pg",
+            stem: "Toko memberi diskon 20% lalu potongan Rp10.000. Jika harga awal Rp100.000, harga yang harus dibayar adalah...",
+            options: ["Rp70.000", "Rp72.000", "Rp80.000", "Rp68.000", "Rp75.000"],
+            answer: 0,
+            explanation: "Diskon 20%: $80.000$, lalu potongan $10.000 \\Rightarrow 70.000$."
+          },
+          {
+            type: "pgk",
+            stem: "Biaya produksi $x$ unit adalah $B(x) = 500x + 2000$ dan pendapatan $P(x) = 800x$!",
+            statements: [
+              "Fungsi keuntungan adalah $K(x) = 300x - 2000$.",
+              "Untuk meraih untung Rp13.000, harus terjual $50$ unit.",
+              "Titik impas (BEP) terjadi saat terjual $10$ unit."
+            ],
+            answers: [true, true, false],
+            explanation: "BEP: $300x = 2000 \\Rightarrow x \\approx 6,67$ unit (bukan $10$)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA contoh masalah kontekstual yang dapat dimodelkan dengan fungsi komposisi!",
+            options: ["Diskon berlapis di toko", "Konversi mata uang dua tahap", "Pengolahan bahan baku dua mesin berurutan", "Menghitung luas persegi tunggal"],
+            answers: [0, 1, 2],
+            explanation: "Fungsi komposisi memodelkan proses berurutan dua tahap atau lebih."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan tahapan pemodelan dengan rumusnya!",
+            pairs: [
+              { left: "Diskon 20%", right: "$g(x) = 0,8x$" },
+              { left: "Potongan Rp10.000", right: "$f(x) = x - 10.000$" },
+              { left: "Diskon 20% lalu potong 10.000", right: "$(f \\circ g)(x) = 0,8x - 10.000$" }
+            ],
+            explanation: "Komposisi dikerjakan dari tahap pertama ke tahap kedua."
+          }
+        ],
+
+        // --- BAB 2: MATRIKS (PERTEMUAN 11–20) ---
+        11: [
+          {
+            type: "pg",
+            stem: "Pada matriks $A = \\begin{pmatrix} 2 & -3 & 5 \\\\ 0 & 4 & 7 \\end{pmatrix}$, ordo dan elemen $a_{23}$ berturut-turut adalah...",
+            options: ["$2 \\times 3$ dan $7$", "$3 \\times 2$ dan $7$", "$2 \\times 3$ dan $5$", "$2 \\times 3$ dan $4$", "$3 \\times 2$ dan $0$"],
+            answer: 0,
+            explanation: "Memiliki 2 baris, 3 kolom ($2 \\times 3$), dan baris ke-2 kolom ke-3 adalah $7$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan klasifikasi jenis-jenis matriks berikut!",
+            statements: [
+              "Matriks identitas $I$ memiliki elemen diagonal utama 1 dan lainnya 0.",
+              "Matriks persegi memiliki jumlah baris sama dengan jumlah kolom.",
+              "Matriks baris memiliki ordo $m \\times 1$."
+            ],
+            answers: [true, true, false],
+            explanation: "Matriks baris berordo $1 \\times n$, sedangkan $m \\times 1$ adalah matriks kolom."
+          },
+          {
+            type: "mcma",
+            stem: "Diketahui matriks $A$ berordo $2 \\times 2$ dengan $a_{ij} = 2i - j$. Pilih SEMUA elemen yang benar!",
+            options: ["$a_{11} = 1$", "$a_{12} = 0$", "$a_{21} = 3$", "$a_{22} = 4$"],
+            answers: [0, 1, 2],
+            explanation: "$a_{22} = 2(2) - 2 = 2$, bukan $4$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan jenis matriks dengan contohnya!",
+            pairs: [
+              { left: "Matriks Identitas", right: "$\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$" },
+              { left: "Matriks Nol", right: "$\\begin{pmatrix} 0 & 0 \\\\ 0 & 0 \\end{pmatrix}$" },
+              { left: "Matriks Diagonal", right: "$\\begin{pmatrix} 5 & 0 \\\\ 0 & -2 \\end{pmatrix}$" }
+            ],
+            explanation: "Ciri khas elemen diagonal dan non-diagonal."
+          }
+        ],
+        12: [
+          {
+            type: "pg",
+            stem: "Jika $\\begin{pmatrix} 2x & 3 \\\\ y+1 & 5 \\end{pmatrix} = \\begin{pmatrix} 8 & 3 \\\\ 4 & 5 \\end{pmatrix}$, maka nilai $x + y$ adalah...",
+            options: ["$7$", "$5$", "$6$", "$8$", "$4$"],
+            answer: 0,
+            explanation: "$2x = 8 \\Rightarrow x = 4$ dan $y + 1 = 4 \\Rightarrow y = 3$, maka $x + y = 7$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui matriks $A$ berordo $2 \\times 3$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "Ordo matriks transpos $A^T$ adalah $3 \\times 2$.",
+              "$(A^T)^T = A$.",
+              "Dua matriks dapat dikatakan sama walau ordonya berbeda."
+            ],
+            answers: [true, true, false],
+            explanation: "Syarat kesamaan matriks: ordo sama dan semua elemen seletak sama."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA matriks yang merupakan matriks SIMETRIS ($A = A^T$)!",
+            options: [
+              "$\\begin{pmatrix} 1 & 4 \\\\ 4 & 2 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 5 & 0 \\\\ 0 & 5 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 3 & -2 \\\\ -2 & 7 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$"
+            ],
+            answers: [0, 1, 2],
+            explanation: "Matriks simetris memenuhi $a_{ij} = a_{ji}$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan matriks dengan transposnya!",
+            pairs: [
+              { left: "$(1 \\; 2 \\; 3)$", right: "Matriks kolom $3 \\times 1$" },
+              { left: "$A_{m \\times n}$", right: "$A^T$ berordo $n \\times m$" },
+              { left: "$I_2$", right: "$I_2$ itu sendiri" }
+            ],
+            explanation: "Transpos menukar posisi baris menjadi kolom."
+          }
+        ],
+        13: [
+          {
+            type: "pg",
+            stem: "Jika $A = \\begin{pmatrix} 2 & 1 \\\\ 0 & -3 \\end{pmatrix}$ dan $B = \\begin{pmatrix} 1 & 4 \\\\ -2 & 5 \\end{pmatrix}$, maka $2A + B = \\dots$",
+            options: [
+              "$\\begin{pmatrix} 5 & 6 \\\\ -2 & -1 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 3 & 5 \\\\ -2 & 2 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 5 & 5 \\\\ -2 & -1 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 4 & 6 \\\\ -2 & 1 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 3 & 6 \\\\ -2 & -1 \\end{pmatrix}$"
+            ],
+            answer: 0,
+            explanation: "$\\begin{pmatrix} 4 & 2 \\\\ 0 & -6 \\end{pmatrix} + \\begin{pmatrix} 1 & 4 \\\\ -2 & 5 \\end{pmatrix} = \\begin{pmatrix} 5 & 6 \\\\ -2 & -1 \\end{pmatrix}$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan sifat penjumlahan dan perkalian skalar matriks berikut!",
+            statements: [
+              "Penjumlahan matriks bersifat komutatif ($A + B = B + A$).",
+              "Syarat penjumlahan/pengurangan adalah kedua matriks berordo sama.",
+              "$k(A + B) = kA + B$."
+            ],
+            answers: [true, true, false],
+            explanation: "Sifat distributif yang benar adalah $k(A + B) = kA + kB$."
+          },
+          {
+            type: "mcma",
+            stem: "Jika $2X + \\begin{pmatrix} 1 & 3 \\\\ 5 & 7 \\end{pmatrix} = \\begin{pmatrix} 5 & 9 \\\\ 1 & 3 \\end{pmatrix}$, pilih SEMUA elemen matriks $X$ yang benar!",
+            options: ["$x_{11} = 2$", "$x_{12} = 3$", "$x_{21} = -2$", "$x_{22} = 2$"],
+            answers: [0, 1, 2],
+            explanation: "$x_{22} = (3 - 7)/2 = -2$, bukan $2$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan operasi dengan sifatnya!",
+            pairs: [
+              { left: "$A + B = B + A$", right: "Komutatif" },
+              { left: "$A + O = A$", right: "Identitas penjumlahan" },
+              { left: "$k(A + B) = kA + kB$", right: "Distributif skalar" }
+            ],
+            explanation: "Sifat aljabar dasar penjumlahan dan perkalian skalar matriks."
+          }
+        ],
+        14: [
+          {
+            type: "pg",
+            stem: "Hasil kali $\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}\\begin{pmatrix} 2 & 0 \\\\ 1 & 5 \\end{pmatrix}$ adalah...",
+            options: [
+              "$\\begin{pmatrix} 4 & 10 \\\\ 10 & 20 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 2 & 0 \\\\ 3 & 20 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 4 & 8 \\\\ 10 & 18 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 2 & 10 \\\\ 6 & 20 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 4 & 10 \\\\ 8 & 20 \\end{pmatrix}$"
+            ],
+            answer: 0,
+            explanation: "Baris 1: $(2+2, 0+10)=(4,10)$; Baris 2: $(6+4, 0+20)=(10,20)$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui matriks $A_{2 \\times 3}$ dan $B_{3 \\times 4}$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "Perkalian $A \\cdot B$ dapat dilakukan.",
+              "Hasil kali $A \\cdot B$ berordo $2 \\times 4$.",
+              "Perkalian $B \\cdot A$ dapat dilakukan."
+            ],
+            answers: [true, true, false],
+            explanation: "Kolom $B$ ($4$) $\\neq$ baris $A$ ($2$), sehingga $BA$ tidak terdefinisi."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA sifat perkalian matriks yang BENAR!",
+            options: ["$(AB)C = A(BC)$", "$A(B + C) = AB + AC$", "$AI = IA = A$", "$AB = BA$ selalu berlaku"],
+            answers: [0, 1, 2],
+            explanation: "Perkalian matriks umumnya tidak komutatif ($AB \\neq BA$)."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan perkalian matriks dengan ordo hasilnya!",
+            pairs: [
+              { left: "$A_{2\\times 3} \\cdot B_{3\\times 1}$", right: "$2 \\times 1$" },
+              { left: "$A_{1\\times 4} \\cdot B_{4\\times 2}$", right: "$1 \\times 2$" },
+              { left: "$A_{3\\times 2} \\cdot B_{2\\times 3}$", right: "$3 \\times 3$" }
+            ],
+            explanation: "Ordo hasil kali $A_{m\\times p} \\cdot B_{p\\times n}$ adalah $m \\times n$."
           }
         ],
         15: [
@@ -1488,7 +1994,7 @@
           },
           {
             type: "pgk",
-            stem: "Diketahui matriks $A$ dan $B$ berordo $2 \\times 2$ dengan $\\det(A) = 4$ dan $\\det(B) = -3$. Tentukan kebenaran pernyataan berikut!",
+            stem: "Diketahui matriks $A$ dan $B$ berordo $2 \\times 2$ dengan $\\det(A) = 4$ dan $\\det(B) = -3$. Tentukan kebenaran pernyataan!",
             statements: [
               "Nilai $\\det(AB) = -12$.",
               "Nilai $\\det(A^T) = 4$.",
@@ -1507,7 +2013,7 @@
               "$\\begin{pmatrix} 0 & 5 \\\\ 0 & 7 \\end{pmatrix}$"
             ],
             answers: [0, 2, 3],
-            explanation: "Determinan matriks A, C, dan D bernilai 0. Matriks identitas memiliki determinan 1."
+            explanation: "Matriks identitas memiliki determinan $1$, bukan $0$."
           },
           {
             type: "matching",
@@ -1520,239 +2026,955 @@
             explanation: "$12-2=10$; $1-0=1$; $12-12=0$."
           }
         ],
-        35: [
+        16: [
           {
             type: "pg",
-            stem: "Diketahui data bivariat memiliki rata-rata $\\bar{x} = 5$, $\\bar{y} = 14$, dan gradien garis regresi $b = 2$. Persamaan garis regresi linearnya adalah...",
-            options: ["$\\hat{y} = 4 + 2x$", "$\\hat{y} = 14 + 2x$", "$\\hat{y} = 2 + 4x$", "$\\hat{y} = 9 + 2x$", "$\\hat{y} = -4 + 2x$"],
+            stem: "Nilai determinan matriks $A = \\begin{pmatrix} 1 & 0 & 2 \\\\ 0 & 3 & 0 \\\\ 4 & 0 & 5 \\end{pmatrix}$ adalah...",
+            options: ["$-9$", "$9$", "$15$", "$-15$", "$0$"],
             answer: 0,
-            explanation: "$a = \\bar{y} - b\\bar{x} = 14 - 2(5) = 4$. Jadi $\\hat{y} = 4 + 2x$."
+            explanation: "Ekspansi baris ke-2: $3 \\cdot (1\\cdot5 - 2\\cdot4) = 3(-3) = -9$."
           },
           {
             type: "pgk",
-            stem: "Perhatikan persamaan garis regresi $\\hat{y} = 12 - 1,5x$! Tentukan kebenaran pernyataan berikut!",
+            stem: "Perhatikan metode menghitung determinan matriks ordo $3 \\times 3$ berikut!",
             statements: [
-              "Arah korelasi antara variabel $x$ dan $y$ adalah negatif.",
-              "Setiap kenaikan $1$ satuan $x$, nilai prediksi $\\hat{y}$ turun sebesar $1,5$ satuan.",
-              "Jika $x = 0$, maka nilai prediksi $\\hat{y}$ adalah $1,5$."
+              "Metode Sarrus menyalin 2 kolom pertama ke sisi kanan matriks.",
+              "Determinan matriks segitiga atas adalah hasil kali elemen diagonal utamanya.",
+              "Metode Sarrus dapat digunakan langsung untuk matriks $4 \\times 4$."
             ],
             answers: [true, true, false],
-            explanation: "Jika $x = 0$, maka $\\hat{y} = 12$ (bukan $1,5$)."
+            explanation: "Metode Sarrus hanya berlaku khusus untuk matriks ordo $3 \\times 3$."
           },
           {
             type: "mcma",
-            stem: "Pilih SEMUA pernyataan yang benar mengenai garis regresi linear $\\hat{y} = a + bx$!",
-            options: [
-              "Garis regresi selalu melewati titik $(\\bar{x}, \\bar{y})$.",
-              "Metode kuadrat terkecil meminimalkan jumlah kuadrat residu.",
-              "Jumlah seluruh residu $\\sum (y_i - \\hat{y}_i) = 0$.",
-              "Nilai $a$ selalu bernilai positif."
-            ],
+            stem: "Pilih SEMUA pernyataan benar tentang determinan matriks $3 \\times 3$!",
+            options: ["$\\det(I_3) = 1$", "$\\det(kA) = k^3 \\det(A)$", "Jika ada satu baris nol semua, $\\det(A) = 0$", "$\\det(2A) = 2\\det(A)$"],
             answers: [0, 1, 2],
-            explanation: "Intersep $a$ dapat bernilai positif, nol, maupun negatif."
+            explanation: "Untuk ordo $3\\times3$, $\\det(2A) = 2^3 \\det(A) = 8\\det(A)$."
           },
           {
             type: "matching",
-            stem: "Pasangkan persamaan regresi dengan jenis korelasinya!",
+            stem: "Pasangkan matriks $3 \\times 3$ khusus dengan determinannya!",
+            pairs: [
+              { left: "Diagonal $(2, 3, 4)$", right: "$24$" },
+              { left: "Identitas $I_3$", right: "$1$" },
+              { left: "Satu kolom bernilai nol semua", right: "$0$" }
+            ],
+            explanation: "Sifat dasar determinan matriks $3 \\times 3$."
+          }
+        ],
+        17: [
+          {
+            type: "pg",
+            stem: "Invers dari matriks $A = \\begin{pmatrix} 3 & 2 \\\\ 4 & 3 \\end{pmatrix}$ adalah...",
+            options: [
+              "$\\begin{pmatrix} 3 & -2 \\\\ -4 & 3 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 3 & 2 \\\\ 4 & 3 \\end{pmatrix}$",
+              "$\\begin{pmatrix} -3 & 2 \\\\ 4 & -3 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 3 & -4 \\\\ -2 & 3 \\end{pmatrix}$",
+              "$\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}$"
+            ],
+            answer: 0,
+            explanation: "$\\det(A) = 9 - 8 = 1$, maka $A^{-1} = \\begin{pmatrix} 3 & -2 \\\\ -4 & 3 \\end{pmatrix}$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan persamaan matriks $AX = B$ dan $XA = B$ (dengan $A$ non-singular)!",
+            statements: [
+              "Solusi dari $AX = B$ adalah $X = A^{-1}B$.",
+              "Solusi dari $XA = B$ adalah $X = BA^{-1}$.",
+              "Matriks singular memiliki invers."
+            ],
+            answers: [true, true, false],
+            explanation: "Matriks singular ($\\det = 0$) tidak memiliki invers."
+          },
+          {
+            type: "mcma",
+            stem: "Agar matriks $\\begin{pmatrix} x+1 & 3 \\\\ 2 & x \\end{pmatrix}$ menjadi matriks singular, pilih SEMUA nilai $x$ yang memenuhi!",
+            options: ["$x = -3$", "$x = 2$", "$x = 3$", "$x = -2$"],
+            answers: [0, 1],
+            explanation: "$x^2 + x - 6 = 0 \\Rightarrow (x+3)(x-2)=0 \\Rightarrow x=-3$ atau $x=2$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan sifat invers matriks dengan rumusnya!",
+            pairs: [
+              { left: "$A \\cdot A^{-1}$", right: "$I$" },
+              { left: "$(AB)^{-1}$", right: "$B^{-1}A^{-1}$" },
+              { left: "$\\det(A^{-1})$", right: "$\\frac{1}{\\det(A)}$" }
+            ],
+            explanation: "Tiga identitas utama invers matriks."
+          }
+        ],
+        18: [
+          {
+            type: "pg",
+            stem: "Penyelesaian SPLDV $2x + y = 7$ dan $x - y = 2$ menggunakan aturan Cramer / invers matriks adalah...",
+            options: ["$x = 3, y = 1$", "$x = 2, y = 3$", "$x = 4, y = -1$", "$x = 1, y = 5$", "$x = 3, y = 2$"],
+            answer: 0,
+            explanation: "$D = -3, D_x = -9 \\Rightarrow x = 3; D_y = -3 \\Rightarrow y = 1$."
+          },
+          {
+            type: "pgk",
+            stem: "Pada sistem persamaan linear $AX = B$ dengan aturan Cramer ($x = D_x/D, y = D_y/D$)!",
+            statements: [
+              "Solusi tunggal ada jika dan hanya jika $D \\neq 0$.",
+              "$D_x$ diperoleh dengan mengganti kolom koefisien $x$ oleh konstanta $B$.",
+              "Jika $D = 0$, SPLDV pasti memiliki tepat satu solusi."
+            ],
+            answers: [true, true, false],
+            explanation: "Jika $D = 0$, sistem tidak memiliki solusi tunggal (bisa tanpa solusi atau tak hingga solusi)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang tepat tentang bentuk matriks SPLDV $3x + 2y = 12$ dan $x - y = 1$!",
+            options: ["$A = \\begin{pmatrix} 3 & 2 \\\\ 1 & -1 \\end{pmatrix}$", "$D = -5$", "$x = 2,8$ dan $y = 1,8$", "$D = 5$"],
+            answers: [0, 1, 2],
+            explanation: "$D = (3)(-1) - (2)(1) = -5$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan komponen metode Cramer dengan rumusnya!",
+            pairs: [
+              { left: "$D$", right: "Determinan matriks koefisien" },
+              { left: "$x$", right: "$D_x / D$" },
+              { left: "$y$", right: "$D_y / D$" }
+            ],
+            explanation: "Rumus baku penyelesaian SPLDV dengan determinan."
+          }
+        ],
+        19: [
+          {
+            type: "pg",
+            stem: "Bayangan titik $(4, -7)$ oleh matriks refleksi sumbu-$X$, $M = \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$, adalah...",
+            options: ["$(4, 7)$", "$(-4, -7)$", "$(-4, 7)$", "$(-7, 4)$", "$(7, -4)$"],
+            answer: 0,
+            explanation: "$\\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}\\begin{pmatrix} 4 \\\\ -7 \\end{pmatrix} = \\begin{pmatrix} 4 \\\\ 7 \\end{pmatrix}$."
+          },
+          {
+            type: "pgk",
+            stem: "Kantin menjual 30 roti & 20 susu (pagi) serta 25 roti & 15 susu (siang) dalam matriks $P = \\begin{pmatrix} 30 & 20 \\\\ 25 & 15 \\end{pmatrix}$!",
+            statements: [
+              "Total penjualan roti pagi dan siang adalah 55.",
+              "Total pendapatan diperoleh dengan mengalikan $P$ dengan matriks kolom harga.",
+              "Ordo matriks $P$ adalah $1 \\times 4$."
+            ],
+            answers: [true, true, false],
+            explanation: "Ordo matriks $P$ adalah $2 \\times 2$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA aplikasi nyata matriks dalam sains & teknologi!",
+            options: ["Transformasi grafika komputer 2D/3D", "Tabel inventaris dan biaya logistik", "Penyelesaian sistem jaringan listrik (SPL)", "Menghitung ejaan kata"],
+            answers: [0, 1, 2],
+            explanation: "Matriks menjadi tulang punggung komputasi grafika, ekonomi, dan teknik."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan matriks transformasi dengan jenisnya!",
+            pairs: [
+              { left: "$\\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$", right: "Refleksi sumbu-X" },
+              { left: "$\\begin{pmatrix} -1 & 0 \\\\ 0 & 1 \\end{pmatrix}$", right: "Refleksi sumbu-Y" },
+              { left: "$\\begin{pmatrix} 2 & 0 \\\\ 0 & 2 \\end{pmatrix}$", right: "Dilatasi faktor 2" }
+            ],
+            explanation: "Matriks transformasi geometri dasar pada bidang Kartesius."
+          }
+        ],
+        20: [
+          {
+            type: "pg",
+            stem: "Diketahui $f(x) = 3x - 1$ dan $A = \\begin{pmatrix} 2 & 1 \\\\ 3 & 2 \\end{pmatrix}$. Hasil dari $f^{-1}(8) + \\det(A^{-1})$ adalah...",
+            options: ["$4$", "$3$", "$2$", "$5$", "$1$"],
+            answer: 0,
+            explanation: "$f^{-1}(8) = 3$ dan $\\det(A) = 1 \\Rightarrow \\det(A^{-1}) = 1$. Jumlah $= 3 + 1 = 4$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan rangkuman konsep Semester Ganjil Kelas XI berikut!",
+            statements: [
+              "Fungsi invers dan matriks invers sama-sama memiliki elemen identitas.",
+              "$(f \\circ g)^{-1} = g^{-1} \\circ f^{-1}$ dan $(AB)^{-1} = B^{-1}A^{-1}$.",
+              "Komposisi fungsi dan perkalian matriks keduanya bersifat komutatif."
+            ],
+            answers: [true, true, false],
+            explanation: "Keduanya secara umum TIDAK bersifat komutatif."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar dari Bab 1 dan Bab 2!",
+            options: ["$f \\circ f^{-1} = I$", "$A \\cdot A^{-1} = I$", "$\\det(A^T) = \\det(A)$", "Matriks singular punya invers"],
+            answers: [0, 1, 2],
+            explanation: "Matriks singular tidak memiliki invers."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan konsep Bab 1 dengan analoginya di Bab 2!",
+            pairs: [
+              { left: "Fungsi bijektif", right: "Matriks non-singular" },
+              { left: "Identitas $I(x) = x$", right: "Matriks identitas $I$" },
+              { left: "$(f \\circ g)^{-1} = g^{-1} \\circ f^{-1}$", right: "$(AB)^{-1} = B^{-1}A^{-1}$" }
+            ],
+            explanation: "Keterkaitan konseptual indah antara fungsi dan matriks."
+          }
+        ],
+
+        // --- BAB 3: STATISTIKA (PERTEMUAN 21–30) ---
+        21: [
+          {
+            type: "pg",
+            stem: "Diketahui kelas interval $41$–$50$. Tepi bawah, tepi atas, dan panjang kelasnya berturut-turut adalah...",
+            options: ["$40,5$; $50,5$; dan $10$", "$41$; $50$; dan $9$", "$40,5$; $50,5$; dan $9$", "$41,5$; $50,5$; dan $10$", "$40$; $50$; dan $10$"],
+            answer: 0,
+            explanation: "Tepi bawah $= 41 - 0,5 = 40,5$; tepi atas $= 50 + 0,5 = 50,5$; panjang $= 50,5 - 40,5 = 10$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan aturan Sturges $k = 1 + 3,3 \\log n$ untuk menyusun tabel distribusi frekuensi berkelompok!",
+            statements: [
+              "Jangkauan $R$ adalah selisih data maksimum dan minimum.",
+              "Untuk $n = 40$ ($\\log 40 \\approx 1,6$), nilai $k \\approx 6,28$.",
+              "Panjang kelas dirumuskan $p = R \\times k$."
+            ],
+            answers: [true, true, false],
+            explanation: "Rumus panjang kelas yang benar adalah $p = R / k$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA komponen yang terdapat dalam kelas interval $61$–$70$!",
+            options: ["Batas bawah = 61", "Tepi atas = 70,5", "Titik tengah = 65,5", "Panjang kelas = 9"],
+            answers: [0, 1, 2],
+            explanation: "Panjang kelas $61$–$70$ adalah $10$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan istilah tabel distribusi frekuensi dengan rumusnya!",
+            pairs: [
+              { left: "Aturan Sturges ($k$)", right: "$1 + 3,3 \\log n$" },
+              { left: "Titik tengah ($x_i$)", right: "$\\frac{\\text{BB} + \\text{BA}}{2}$" },
+              { left: "Panjang kelas ($p$)", right: "Tepi Atas $-$ Tepi Bawah" }
+            ],
+            explanation: "Rumus penyusunan tabel distribusi frekuensi berkelompok."
+          }
+        ],
+        22: [
+          {
+            type: "pg",
+            stem: "Titik perpotongan antara kurva ogive positif dan ogive negatif berada tepat pada nilai ukuran letak...",
+            options: ["Median ($Q_2$)", "Kuartil bawah ($Q_1$)", "Kuartil atas ($Q_3$)", "Modus", "Rata-rata (Mean)"],
+            answer: 0,
+            explanation: "Ogive positif dan negatif berpotongan tepat pada $50\\%$ total frekuensi, yaitu Median ($Q_2$)."
+          },
+          {
+            type: "pgk",
+            stem: "Tentukan kebenaran pernyataan tentang visualisasi data berikut!",
+            statements: [
+              "Batang-batang pada histogram saling berimpit.",
+              "Poligon frekuensi menghubungkan titik tengah bagian atas batang histogram.",
+              "Ogive positif dibuat dari frekuensi kumulatif 'lebih dari'."
+            ],
+            answers: [true, true, false],
+            explanation: "Ogive positif menggunakan frekuensi kumulatif 'kurang dari' ($\\le$)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang tepat tentang grafik data berkelompok!",
+            options: ["Sumbu mendatar histogram memakai tepi kelas", "Sumbu mendatar poligon memakai titik tengah kelas", "Ogive positif selalu naik (monoton naik)", "Histogram sama dengan diagram batang terpisah"],
+            answers: [0, 1, 2],
+            explanation: "Diagram batang terpisah digunakan untuk data kategorik/diskrit."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan grafik statistika dengan dasar pembuatannya!",
+            pairs: [
+              { left: "Histogram", right: "Tepi kelas & frekuensi" },
+              { left: "Poligon frekuensi", right: "Titik tengah & frekuensi" },
+              { left: "Ogive", right: "Frekuensi kumulatif" }
+            ],
+            explanation: "Ciri khas tiga grafik utama data berkelompok."
+          }
+        ],
+        23: [
+          {
+            type: "pg",
+            stem: "Rata-rata nilai 9 santri adalah $78$. Jika 1 santri susulan bergabung rata-ratanya menjadi $80$. Nilai santri susulan tersebut adalah...",
+            options: ["$98$", "$90$", "$92$", "$88$", "$96$"],
+            answer: 0,
+            explanation: "Total baru $= 10\\times80 = 800$, total lama $= 9\\times78 = 702$. Selisih $= 98$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui data $7, 8, 6, 9, 10$. Tentukan kebenaran pernyataan berikut!",
+            statements: [
+              "Mean data tersebut adalah $8$.",
+              "Mean data berkelompok dihitung memakai titik tengah kelas ($x_i$).",
+              "Mean tidak dipengaruhi oleh nilai ekstrem (pencilan)."
+            ],
+            answers: [true, true, false],
+            explanation: "Mean sangat peka terhadap adanya nilai ekstrem (pencilan)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA rumus atau sifat rata-rata (mean) yang benar!",
+            options: ["$\\bar{x} = \\frac{\\sum f_i x_i}{\\sum f_i}$", "$\\sum (x_i - \\bar{x}) = 0$", "Jika semua data dikali 2, mean ikut dikali 2", "Jika semua data ditambah 5, mean tetap"],
+            answers: [0, 1, 2],
+            explanation: "Jika semua data ditambah 5, mean ikut bertambah 5."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan data dengan nilai meannya!",
+            pairs: [
+              { left: "$2, 4, 6$", right: "$4$" },
+              { left: "$10, 20, 30, 40$", right: "$25$" },
+              { left: "$5, 5, 5, 5$", right: "$5$" }
+            ],
+            explanation: "Mean adalah jumlah seluruh data dibagi banyak data."
+          }
+        ],
+        24: [
+          {
+            type: "pg",
+            stem: "Kelas modus berada di $61$–$70$ ($f=12$), kelas sebelumnya $f=8$, dan kelas sesudahnya $f=6$. Nilai modusnya adalah...",
+            options: ["$64,5$", "$65,5$", "$63,5$", "$66,5$", "$62,5$"],
+            answer: 0,
+            explanation: "$M_o = 60,5 + \\frac{4}{4+6}(10) = 60,5 + 4 = 64,5$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan konsep Median dan Modus berikut!",
+            statements: [
+              "Median membagi data terurut menjadi dua bagian sama banyak.",
+              "Modus adalah nilai dengan frekuensi kemunculan tertinggi.",
+              "Setiap kumpulan data pasti hanya memiliki satu modus."
+            ],
+            answers: [true, true, false],
+            explanation: "Suatu data bisa memiliki lebih dari satu modus (bimodal/multimodal) atau tanpa modus."
+          },
+          {
+            type: "mcma",
+            stem: "Dari data $3, 5, 5, 6, 7, 8, 9$, pilih SEMUA pernyataan yang benar!",
+            options: ["Median = 6", "Modus = 5", "Data sudah terurut", "Median = 5"],
+            answers: [0, 1, 2],
+            explanation: "Data ke-4 dari 7 data terurut adalah $6$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan simbol pada rumus Median/Modus data berkelompok!",
+            pairs: [
+              { left: "$L$", right: "Tepi bawah kelas" },
+              { left: "$d_1$", right: "Selisih $f_m$ dengan kelas sebelumnya" },
+              { left: "$p$", right: "Panjang kelas interval" }
+            ],
+            explanation: "Komponen rumus median dan modus data berkelompok."
+          }
+        ],
+        25: [
+          {
+            type: "pg",
+            stem: "Jika seorang santri berada pada persentil ke-85 nilai matematika, makna yang paling tepat adalah...",
+            options: [
+              "85% peserta mendapat nilai di bawah atau sama dengan nilainya",
+              "Nilai santri tersebut pasti 85",
+              "Santri tersebut menjawab benar 85% soal",
+              "15% peserta mendapat nilai lebih rendah darinya",
+              "Nilai rata-rata kelas adalah 85"
+            ],
+            answer: 0,
+            explanation: "Persentil ke-$i$ berarti $i\\%$ data berada di bawah atau sama dengan nilai tersebut."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui data terurut $2, 4, 6, 8, 10, 12, 14$!",
+            statements: [
+              "Kuartil bawah ($Q_1$) = 4.",
+              "Kuartil tengah ($Q_2$) = 8.",
+              "Kuartil atas ($Q_3$) = 14."
+            ],
+            answers: [true, true, false],
+            explanation: "$Q_3 = 12$ (nilai tengah paruh atas $10, 12, 14$)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar mengenai ukuran letak data!",
+            options: ["Kuartil membagi data menjadi 4 bagian", "Desil membagi data menjadi 10 bagian", "Persentil membagi data menjadi 100 bagian", "$Q_2 = D_5 = P_{50}$ = Modus"],
+            answers: [0, 1, 2],
+            explanation: "$Q_2 = D_5 = P_{50}$ sama dengan Median, bukan Modus."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan ukuran letak dengan kesamaannya!",
+            pairs: [
+              { left: "$Q_1$", right: "$P_{25}$" },
+              { left: "$Q_2$", right: "Median ($P_{50}$)" },
+              { left: "$Q_3$", right: "$P_{75}$" }
+            ],
+            explanation: "Hubungan antara kuartil dan persentil."
+          }
+        ],
+        26: [
+          {
+            type: "pg",
+            stem: "Jika $Q_1 = 55$ dan $Q_3 = 85$, maka jangkauan antarkuartil (IQR) dan simpangan kuartil ($Q_d$) adalah...",
+            options: ["$30$ dan $15$", "$30$ dan $60$", "$15$ dan $30$", "$70$ dan $35$", "$20$ dan $10$"],
+            answer: 0,
+            explanation: "$IQR = 85 - 55 = 30$ dan $Q_d = \\frac{1}{2}(30) = 15$."
+          },
+          {
+            type: "pgk",
+            stem: "Seluruh data pada suatu sampel dikalikan $2$ lalu ditambah $5$!",
+            statements: [
+              "Nilai IQR berubah menjadi $2 \\times IQR_{\\text{lama}}$.",
+              "Nilai jangkauan ($R$) ikut berubah menjadi $2 \\times R_{\\text{lama}}$.",
+              "Nilai simpangan kuartil ikut bertambah $5$."
+            ],
+            answers: [true, true, false],
+            explanation: "Ukuran penyebaran tidak terpengaruh oleh penjumlahan konstanta."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA rumus ukuran penyebaran kuartil yang benar!",
+            options: ["$R = x_{\\max} - x_{\\min}$", "$IQR = Q_3 - Q_1$", "$Q_d = \\frac{1}{2}(Q_3 - Q_1)$", "$IQR = Q_1 - Q_3$"],
+            answers: [0, 1, 2],
+            explanation: "Hamparan ($IQR$) selalu bernilai tak negatif ($Q_3 - Q_1$)."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan istilah dengan maknanya!",
+            pairs: [
+              { left: "Jangkauan ($R$)", right: "Selisih maks dan min" },
+              { left: "Hamparan (IQR)", right: "Rentang 50% data tengah" },
+              { left: "Simpangan Kuartil ($Q_d$)", right: "Setengah dari hamparan" }
+            ],
+            explanation: "Tiga ukuran penyebaran berbasis rentang dan kuartil."
+          }
+        ],
+        27: [
+          {
+            type: "pg",
+            stem: "Ragam (varians) populasi dari data $2, 4, 6, 8, 10$ adalah...",
+            options: ["$8$", "$4$", "$6$", "$10$", "$2\\sqrt{2}$"],
+            answer: 0,
+            explanation: "$\\bar{x} = 6$. $S^2 = \\frac{16+4+0+4+16}{5} = \\frac{40}{5} = 8$."
+          },
+          {
+            type: "pgk",
+            stem: "Kelas A memiliki $\\bar{x}=80, S=4$ sedangkan Kelas B memiliki $\\bar{x}=80, S=10$!",
+            statements: [
+              "Nilai santri di Kelas A lebih konsisten/merata daripada Kelas B.",
+              "Ragam Kelas A adalah $16$ dan ragam Kelas B adalah $100$.",
+              "Semakin besar simpangan baku, semakin homogen datanya."
+            ],
+            answers: [true, true, false],
+            explanation: "Semakin kecil simpangan baku, semakin homogen (seragam) datanya."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar mengenai ragam ($S^2$) dan simpangan baku ($S$)!",
+            options: ["$S = \\sqrt{S^2}$", "Nilai $S^2$ selalu $\\ge 0$", "Jika semua data sama, $S = 0$", "Simpangan baku bisa bernilai negatif"],
+            answers: [0, 1, 2],
+            explanation: "Simpangan baku merupakan akar kuadrat positif dari ragam."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan simbol dengan namanya!",
+            pairs: [
+              { left: "$SR$", right: "Simpangan Rata-Rata" },
+              { left: "$S^2$", right: "Ragam / Varians" },
+              { left: "$S$", right: "Simpangan Baku" }
+            ],
+            explanation: "Notasi baku ukuran deviasi data."
+          }
+        ],
+        28: [
+          {
+            type: "pg",
+            stem: "Jika $Q_1 = 40$ dan $Q_3 = 60$, maka batas bawah dan batas atas deteksi pencilan (outlier) adalah...",
+            options: ["$10$ dan $90$", "$20$ dan $80$", "$30$ dan $70$", "$0$ dan $100$", "$25$ dan $75$"],
+            answer: 0,
+            explanation: "$IQR = 20 \\Rightarrow 1,5(IQR) = 30$. Batas: $40-30=10$ dan $60+30=90$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan Box Plot (Diagram Kotak-Garis) berikut!",
+            statements: [
+              "Box plot menampilkan statistik lima serangkai ($x_{\\min}, Q_1, Q_2, Q_3, x_{\\max}$).",
+              "Garis di dalam kotak menunjukkan posisi Median ($Q_2$).",
+              "Panjang kotak pada box plot menunjukkan nilai Jangkauan ($R$)."
+            ],
+            answers: [true, true, false],
+            explanation: "Panjang kotak menunjukkan nilai Hamparan ($IQR = Q_3 - Q_1$)."
+          },
+          {
+            type: "mcma",
+            stem: "Diketahui batas bawah outlier = $10$ dan batas atas = $90$. Pilih SEMUA data yang merupakan PENCILAN (outlier)!",
+            options: ["$5$", "$95$", "$120$", "$50$"],
+            answers: [0, 1, 2],
+            explanation: "$50$ berada di dalam rentang $[10, 90]$, sehingga bukan pencilan."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan batas outlier dengan rumusnya!",
+            pairs: [
+              { left: "Batas Bawah", right: "$Q_1 - 1,5(IQR)$" },
+              { left: "Batas Atas", right: "$Q_3 + 1,5(IQR)$" },
+              { left: "Panjang Kotak", right: "$Q_3 - Q_1$" }
+            ],
+            explanation: "Rumus pagar dalam Tukey untuk mendeteksi pencilan."
+          }
+        ],
+        29: [
+          {
+            type: "pg",
+            stem: "Kelas XI A1 memiliki $\\bar{x}=80, S=4$. Koefisien variasi (CV) kelas tersebut adalah...",
+            options: ["$5\\%$", "$10\\%$", "$20\\%$", "$4\\%$", "$8\\%$"],
+            answer: 0,
+            explanation: "$CV = \\frac{4}{80} \\times 100\\% = 5\\%$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan perbandingan dua kelompok data berikut!",
+            statements: [
+              "Koefisien variasi digunakan membandingkan keragaman dua kelompok berbeda satuan/mean.",
+              "Semakin kecil nilai CV, semakin stabil penyebaran data.",
+              "Untuk data gaji dengan satu nilai ekstrem sangat tinggi, mean lebih mewakili daripada median."
+            ],
+            answers: [true, true, false],
+            explanation: "Median lebih mewakili karena tidak terdistorsi oleh pencilan ekstrem."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar saat membandingkan XI A1 ($\\bar{x}=80, S=4$) dan XI A2 ($\\bar{x}=80, S=8$)!",
+            options: ["Rata-rata keduanya sama", "CV XI A1 = 5% dan CV XI A2 = 10%", "XI A1 lebih seragam daripada XI A2", "XI A2 lebih konsisten daripada XI A1"],
+            answers: [0, 1, 2],
+            explanation: "Simpangan baku lebih kecil menandakan konsistensi lebih tinggi."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan situasi dengan ukuran pemusatan terbaik!",
+            pairs: [
+              { left: "Data simetris tanpa pencilan", right: "Mean" },
+              { left: "Data miring dengan pencilan ekstrem", right: "Median" },
+              { left: "Data kategorik (warna/hobi favorit)", right: "Modus" }
+            ],
+            explanation: "Pemilihan ukuran pemusatan sesuai karakteristik data."
+          }
+        ],
+        30: [
+          {
+            type: "pg",
+            stem: "Rata-rata nilai 20 putra adalah 75 dan 30 putri adalah 85. Rata-rata gabungan seluruh santri adalah...",
+            options: ["$81$", "$80$", "$82$", "$79$", "$83$"],
+            answer: 0,
+            explanation: "$\\frac{20(75) + 30(85)}{50} = \\frac{1500 + 2550}{50} = 81$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan bentuk distribusi data miring ke kanan (positively skewed)!",
+            statements: [
+              "Nilai mean lebih besar dari median ($\\bar{x} > M_e$).",
+              "Ekor distribusi memanjang ke arah nilai yang lebih besar (kanan).",
+              "Nilai modus selalu lebih besar dari mean."
+            ],
+            answers: [true, true, false],
+            explanation: "Pada distribusi miring kanan berlaku $\\bar{x} > M_e > M_o$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA rumus statistika yang sering diujikan pada soal literasi data TKA!",
+            options: ["$\\bar{x}_{\\text{gab}} = \\frac{n_1\\bar{x}_1 + n_2\\bar{x}_2}{n_1 + n_2}$", "$IQR = Q_3 - Q_1$", "$S = \\sqrt{\\frac{\\sum(x_i-\\bar{x})^2}{n}}$", "$R = Q_3 + Q_1$"],
+            answers: [0, 1, 2],
+            explanation: "Jangkauan $R = x_{\\max} - x_{\\min}$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan bentuk distribusi dengan urutan ukuran pemusatannya!",
+            pairs: [
+              { left: "Simetris", right: "Mean = Median = Modus" },
+              { left: "Miring ke Kanan (+)", right: "Mean > Median > Modus" },
+              { left: "Miring ke Kiri (-)", right: "Mean < Median < Modus" }
+            ],
+            explanation: "Hubungan antara kemencengan kurva dan ukuran pemusatan."
+          }
+        ],
+
+        // --- BAB 4: DATA BIVARIAT DAN DIAGRAM SCATTER (PERTEMUAN 31–40) ---
+        31: [
+          {
+            type: "pg",
+            stem: "Dalam penelitian hubungan lama waktu belajar ($x$) dan nilai ujian ($y$), variabel terikatnya adalah...",
+            options: ["Nilai ujian ($y$)", "Lama waktu belajar ($x$)", "Jumlah santri", "Hari pelaksanaan", "Ruang kelas"],
+            answer: 0,
+            explanation: "Nilai ujian ($y$) dipengaruhi oleh lama belajar ($x$), sehingga $y$ adalah variabel terikat."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan konsep data bivariat berikut!",
+            statements: [
+              "Data bivariat terdiri atas dua variabel kuantitatif yang diukur berpasangan.",
+              "Variabel bebas ($x$) diduga memengaruhi variabel terikat ($y$).",
+              "Variabel terikat selalu diletakkan pada sumbu horizontal ($x$)."
+            ],
+            answers: [true, true, false],
+            explanation: "Variabel terikat ($y$) diletakkan pada sumbu vertikal."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA contoh pasangan variabel bebas ($x$) dan terikat ($y$) yang tepat!",
+            options: ["$x$: suhu udara, $y$: penjualan es krim", "$x$: luas tanah, $y$: harga tanah", "$x$: jam latihan, $y$: skor keterampilan", "$x$: nilai ujian, $y$: tanggal lahir"],
+            answers: [0, 1, 2],
+            explanation: "Tanggal lahir tidak dipengaruhi oleh nilai ujian."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan istilah dengan perannya pada data bivariat!",
+            pairs: [
+              { left: "Variabel Independen ($x$)", right: "Variabel bebas / penjelas" },
+              { left: "Variabel Dependen ($y$)", right: "Variabel terikat / respons" },
+              { left: "Pasangan $(x_i, y_i)$", right: "Satu titik data bivariat" }
+            ],
+            explanation: "Konsep dasar identifikasi variabel bivariat."
+          }
+        ],
+        32: [
+          {
+            type: "pg",
+            stem: "Titik yang letaknya sangat jauh terpisah dari kerumunan pola linear pada diagram pencar disebut...",
+            options: ["Pencilan (outlier) bivariat", "Intersep", "Gradien", "Median", "Kuartil"],
+            answer: 0,
+            explanation: "Outlier bivariat menyimpang jauh dari tren umum sebaran titik."
+          },
+          {
+            type: "pgk",
+            stem: "Tentukan kebenaran pernyataan tentang diagram pencar (scatter plot) berikut!",
+            statements: [
+              "Variabel bebas ($x$) diplot pada sumbu mendatar (horizontal).",
+              "Titik-titik pada scatter plot tidak dihubungkan garis patah-patah.",
+              "Scatter plot hanya bisa menampilkan maksimal 5 titik data."
+            ],
+            answers: [true, true, false],
+            explanation: "Scatter plot dapat menampilkan puluhan hingga ribuan titik data."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA tujuan utama membuat diagram pencar (scatter plot)!",
+            options: ["Melihat arah hubungan dua variabel", "Mengidentifikasi pola linear/non-linear", "Mendeteksi adanya pencilan (outlier)", "Menghitung modus data kategorik"],
+            answers: [0, 1, 2],
+            explanation: "Scatter plot berfokus pada hubungan dua variabel kuantitatif."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan elemen bidang Kartesius scatter plot!",
+            pairs: [
+              { left: "Sumbu Horizontal", right: "Variabel bebas ($x$)" },
+              { left: "Sumbu Vertikal", right: "Variabel terikat ($y$)" },
+              { left: "Titik jauh dari tren", right: "Pencilan (Outlier)" }
+            ],
+            explanation: "Membaca tata letak diagram pencar secara tepat."
+          }
+        ],
+        33: [
+          {
+            type: "pg",
+            stem: "Jika titik-titik pada diagram pencar menurun dari kiri atas ke kanan bawah, arah korelasinya adalah...",
+            options: ["Korelasi negatif", "Korelasi positif", "Tidak ada korelasi", "Korelasi kuadratik", "Korelasi konstan"],
+            answer: 0,
+            explanation: "Kenaikan $x$ diikuti penurunan $y$ menandakan korelasi negatif."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan pola hubungan pada diagram pencar berikut!",
+            statements: [
+              "Korelasi positif berarti $x$ naik maka $y$ cenderung naik.",
+              "Titik menyebar acak merata menandakan tidak ada korelasi linear.",
+              "Pola parabola $y = x^2$ merupakan contoh korelasi linear kuat."
+            ],
+            answers: [true, true, false],
+            explanation: "Parabola adalah hubungan non-linear (kuadratik)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pasangan variabel yang cenderung memiliki korelasi POSITIF!",
+            options: ["Lama belajar dan nilai ujian", "Tinggi badan dan berat badan", "Biaya iklan dan omzet penjualan", "Umur kendaraan dan harga jual bekas"],
+            answers: [0, 1, 2],
+            explanation: "Umur kendaraan naik justru membuat harga jual turun (negatif)."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan tampilan scatter plot dengan arah korelasinya!",
+            pairs: [
+              { left: "Menanjak kiri bawah ke kanan atas", right: "Positif" },
+              { left: "Menurun kiri atas ke kanan bawah", right: "Negatif" },
+              { left: "Menyebar acak merata", right: "Tidak ada korelasi linear" }
+            ],
+            explanation: "Identifikasi visual arah korelasi pada scatter plot."
+          }
+        ],
+        34: [
+          {
+            type: "pg",
+            stem: "Jika nilai data aktual $y = 12$ dan prediksi garis regresi $\\hat{y} = 10,5$, maka nilai residunya adalah...",
+            options: ["$+1,5$", "$-1,5$", "$22,5$", "$0,5$", "$1,0$"],
+            answer: 0,
+            explanation: "Residu $e = y - \\hat{y} = 12 - 10,5 = +1,5$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan prinsip metode kuadrat terkecil (least squares) berikut!",
+            statements: [
+              "Meminimalkan jumlah kuadrat residu $\\sum (y_i - \\hat{y}_i)^2$.",
+              "Jumlah seluruh residu $\\sum (y_i - \\hat{y}_i)$ selalu sama dengan $0$.",
+              "Residu bernilai positif jika titik data berada di bawah garis regresi."
+            ],
+            answers: [true, true, false],
+            explanation: "Residu positif berarti titik aktual berada di ATAS garis regresi."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA sifat garis regresi kuadrat terkecil!",
+            options: ["Selalu melalui titik $(\\bar{x}, \\bar{y})$", "Jumlah residu sama dengan 0", "Meminimalkan $\\sum e_i^2$", "Selalu melalui titik $(0, 0)$"],
+            answers: [0, 1, 2],
+            explanation: "Garis regresi tidak harus melalui titik asal $(0, 0)$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan istilah regresi dengan rumusnya!",
+            pairs: [
+              { left: "Residu ($e_i$)", right: "$y_i - \\hat{y}_i$" },
+              { left: "Tujuan Least Squares", right: "$\\min \\sum (y_i - \\hat{y}_i)^2$" },
+              { left: "Titik pusat yang dilewati garis", right: "$(\\bar{x}, \\bar{y})$" }
+            ],
+            explanation: "Fondasi metode kuadrat terkecil."
+          }
+        ],
+        35: [
+          {
+            type: "pg",
+            stem: "Diketahui $\\bar{x} = 5$, $\\bar{y} = 14$, dan gradien garis regresi $b = 2$. Persamaan garis regresinya adalah...",
+            options: ["$\\hat{y} = 4 + 2x$", "$\\hat{y} = 14 + 2x$", "$\\hat{y} = 2 + 4x$", "$\\hat{y} = 9 + 2x$", "$\\hat{y} = -4 + 2x$"],
+            answer: 0,
+            explanation: "$a = \\bar{y} - b\\bar{x} = 14 - 2(5) = 4 \\Rightarrow \\hat{y} = 4 + 2x$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan persamaan garis regresi $\\hat{y} = 12 - 1,5x$!",
+            statements: [
+              "Arah korelasi antara $x$ dan $y$ adalah negatif.",
+              "Setiap kenaikan 1 satuan $x$, nilai prediksi $\\hat{y}$ turun $1,5$ satuan.",
+              "Jika $x = 0$, maka nilai prediksi $\\hat{y} = 1,5$."
+            ],
+            answers: [true, true, false],
+            explanation: "Saat $x = 0$, nilai prediksi $\\hat{y} = 12$."
+          },
+          {
+            type: "mcma",
+            stem: "Jika $SS_{xx} = 20$ dan $SS_{xy} = 50$, pilih SEMUA pernyataan yang benar!",
+            options: ["Gradien $b = 2,5$", "Arah korelasi positif", "Setiap $x$ naik 2, $\\hat{y}$ naik 5", "Gradien $b = 0,4$"],
+            answers: [0, 1, 2],
+            explanation: "$b = SS_{xy} / SS_{xx} = 50 / 20 = 2,5$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan persamaan regresi dengan arah korelasinya!",
             pairs: [
               { left: "$\\hat{y} = 5 + 3x$", right: "Korelasi Positif" },
               { left: "$\\hat{y} = 20 - 4x$", right: "Korelasi Negatif" },
               { left: "$\\hat{y} = 10$", right: "Tidak Ada Korelasi Linear" }
             ],
-            explanation: "Tanda korelasi sama dengan tanda gradien $b$."
+            explanation: "Tanda korelasi ditentukan oleh tanda gradien $b$."
           }
-        ]
-      };
-
-      function getQuizQuestionsForMeeting(meetingId) {
-        const customKey = `quiz_xi_p${meetingId}`;
-        if (cachedEdits[customKey]) {
-          try {
-            const parsed = JSON.parse(cachedEdits[customKey]);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-          } catch (e) {}
-        }
-        if (EXPLICIT_QUIZZES_XI[meetingId]) {
-          return JSON.parse(JSON.stringify(EXPLICIT_QUIZZES_XI[meetingId]));
-        }
-
-        const m = MEETINGS_XI.find(x => x.id === meetingId) || MEETINGS_XI[0];
-        const k = (meetingId % 4) + 2;
-
-        if (m.bab === 1) {
-          return [
-            {
-              type: "pg",
-              stem: `[Pertemuan ${m.id} — ${m.title}] Jika $f(x) = ${k}x + 1$ dan $g(x) = x - 2$, nilai dari $(f \\circ g)(3)$ adalah...`,
-              options: [`$${k + 1}$`, `$${k * 3 - 1}$`, `$${k + 3}$`, `$${2 * k}$`, `$${k - 1}$`],
-              answer: 0,
-              explanation: "$g(3) = 3 - 2 = 1$, maka $f(1) = " + k + "(1) + 1 = " + (k + 1) + "$."
-            },
-            {
-              type: "pgk",
-              stem: "Perhatikan sifat fungsi komposisi dan fungsi invers berikut!",
-              statements: [
-                "Umumnya $(f \\circ g)(x) \\neq (g \\circ f)(x)$.",
-                "Fungsi memiliki invers jika dan hanya jika fungsi tersebut bijektif.",
-                "Invers dari komposisi $(f \\circ g)^{-1}$ sama dengan $f^{-1} \\circ g^{-1}$."
-              ],
-              answers: [true, true, false],
-              explanation: "Urutan invers komposisi harus dibalik: $(f \\circ g)^{-1} = g^{-1} \\circ f^{-1}$."
-            },
-            {
-              type: "mcma",
-              stem: "Pilih SEMUA pernyataan yang benar mengenai fungsi invers!",
-              options: [
-                "Grafik $f$ dan $f^{-1}$ simetris terhadap garis $y = x$.",
-                "Domain dari $f^{-1}$ sama dengan range dari $f$.",
-                "$(f \\circ f^{-1})(x) = x$.",
-                "Semua fungsi kuadrat tanpa pembatasan domain memiliki fungsi invers."
-              ],
-              answers: [0, 1, 2],
-              explanation: "Fungsi kuadrat memerlukan pembatasan domain agar menjadi fungsi bijektif."
-            },
-            {
-              type: "matching",
-              stem: "Pasangkan fungsi berikut dengan inversnya!",
-              pairs: [
-                { left: "$f(x) = x + 4$", right: "$f^{-1}(x) = x - 4$" },
-                { left: "$f(x) = 3x$", right: "$f^{-1}(x) = \\frac{x}{3}$" },
-                { left: "$f(x) = 2x - 6$", right: "$f^{-1}(x) = \\frac{x + 6}{2}$" }
-              ],
-              explanation: "Gunakan langkah $y = f(x)$ lalu nyatakan $x$ dalam $y$."
-            }
-          ];
-        }
-
-        if (m.bab === 2) {
-          return [
-            {
-              type: "pg",
-              stem: `[Pertemuan ${m.id} — ${m.title}] Jika $A = \\begin{pmatrix} ${k} & 1 \\\\ 0 & 2 \\end{pmatrix}$, maka determinan matriks $A$ adalah...`,
-              options: [`$${2 * k}$`, `$${k + 2}$`, `$${2 * k - 1}$`, `$${k}$`, `$${2 * k + 1}$`],
-              answer: 0,
-              explanation: "$\\det(A) = (" + k + ")(2) - (1)(0) = " + (2 * k) + "$."
-            },
-            {
-              type: "pgk",
-              stem: "Tentukan kebenaran sifat-sifat operasi matriks berikut!",
-              statements: [
-                "Penjumlahan matriks hanya berlaku jika kedua matriks berordo sama.",
-                "Perkalian dua matriks umumnya bersifat komutatif ($AB = BA$).",
-                "Matriks singular adalah matriks persegi yang determinannya sama dengan $0$."
-              ],
-              answers: [true, false, true],
-              explanation: "Perkalian matriks umumnya TIDAK komutatif ($AB \\neq BA$)."
-            },
-            {
-              type: "mcma",
-              stem: "Pilih SEMUA pernyataan yang tepat tentang invers dan determinan matriks!",
-              options: [
-                "$A \\cdot A^{-1} = I$",
-                "$\\det(AB) = \\det(A) \\cdot \\det(B)$",
-                "$\\det(A^T) = \\det(A)$",
-                "Setiap matriks persegi pasti memiliki invers."
-              ],
-              answers: [0, 1, 2],
-              explanation: "Matriks singular ($\\det = 0$) tidak memiliki invers."
-            },
-            {
-              type: "matching",
-              stem: "Pasangkan istilah matriks dengan pengertiannya!",
-              pairs: [
-                { left: "Matriks Transpos ($A^T$)", right: "Tukar baris menjadi kolom" },
-                { left: "Matriks Identitas ($I$)", right: "Diagonal utama 1, lainnya 0" },
-                { left: "Matriks Singular", right: "Determinan bernilai nol" }
-              ],
-              explanation: "Definisi dasar matriks ordo persegi."
-            }
-          ];
-        }
-
-        if (m.bab === 3) {
-          return [
-            {
-              type: "pg",
-              stem: `[Pertemuan ${m.id} — ${m.title}] Diketahui data $4, 6, 8, 10, 12$. Nilai rata-rata (mean) dan median data tersebut adalah...`,
-              options: ["Mean = 8, Median = 8", "Mean = 7, Median = 8", "Mean = 8, Median = 6", "Mean = 9, Median = 8", "Mean = 6, Median = 10"],
-              answer: 0,
-              explanation: "Karena data simetris, mean $= \\frac{40}{5} = 8$ dan median (data ke-3) $= 8$."
-            },
-            {
-              type: "pgk",
-              stem: "Perhatikan pernyataan konsep statistika berikut!",
-              statements: [
-                "Kuartil tengah ($Q_2$) selalu sama nilainya dengan Median.",
-                "Simpangan baku adalah akar kuadrat dari ragam (varians).",
-                "Jangkauan antarkuartil (IQR) dirumuskan $Q_1 - Q_3$."
-              ],
-              answers: [true, true, false],
-              explanation: "Rumus hamparan / IQR yang benar adalah $Q_3 - Q_1$."
-            },
-            {
-              type: "mcma",
-              stem: "Pilih SEMUA ukuran yang termasuk Ukuran Penyebaran Data!",
-              options: ["Jangkauan (Range)", "Simpangan Baku", "Ragam (Varians)", "Modus"],
-              answers: [0, 1, 2],
-              explanation: "Modus adalah ukuran pemusatan data, bukan ukuran penyebaran."
-            },
-            {
-              type: "matching",
-              stem: "Pasangkan simbol statistika dengan maknanya!",
-              pairs: [
-                { left: "$\\bar{x}$", right: "Rata-rata (Mean)" },
-                { left: "$Q_3 - Q_1$", right: "Hamparan (IQR)" },
-                { left: "$S^2$", right: "Ragam (Varians)" }
-              ],
-              explanation: "Notasi baku statistika deskriptif."
-            }
-          ];
-        }
-
-        return [
+        ],
+        36: [
           {
             type: "pg",
-            stem: `[Pertemuan ${m.id} — ${m.title}] Jika koefisien korelasi Pearson $r = 0,8$, maka nilai koefisien determinasi $R^2$ adalah...`,
-            options: ["$64\\%$", "$80\\%$", "$16\\%$", "$36\\%$", "$90\\%$"],
+            stem: "Dengan model $\\hat{y} = 20 + 5x$ (data pengamatan $x \\in [1, 10]$), prediksi nilai $y$ saat $x = 6$ adalah...",
+            options: ["$50$ (interpolasi)", "$50$ (ekstrapolasi)", "$30$ (interpolasi)", "$55$ (interpolasi)", "$45$ (ekstrapolasi)"],
             answer: 0,
-            explanation: "$R^2 = r^2 \\times 100\\% = (0,8)^2 \\times 100\\% = 64\\%$."
+            explanation: "$\\hat{y} = 20 + 5(6) = 50$. Karena $6 \\in [1, 10]$, ini disebut interpolasi."
           },
           {
             type: "pgk",
-            stem: "Tentukan kebenaran pernyataan tentang data bivariat dan diagram pencar berikut!",
+            stem: "Perhatikan perbedaan interpolasi dan ekstrapolasi berikut!",
             statements: [
-              "Nilai koefisien korelasi Pearson berada pada rentang $-1 \\le r \\le 1$.",
-              "Korelasi yang kuat selalu membuktikan adanya hubungan sebab-akibat (kausalitas).",
-              "Prediksi di luar rentang data pengamatan disebut ekstrapolasi."
+              "Interpolasi memprediksi nilai di dalam rentang data yang diamati.",
+              "Ekstrapolasi jauh di luar rentang data berisiko tidak akurat.",
+              "Ekstrapolasi selalu lebih andal daripada interpolasi."
             ],
-            answers: [true, false, true],
-            explanation: "Korelasi tidak selalu berarti kausalitas (bisa jadi korelasi semu)."
+            answers: [true, true, false],
+            explanation: "Interpolasi jauh lebih andal karena masih berada dalam domain pengamatan."
           },
           {
             type: "mcma",
-            stem: "Pilih SEMUA pernyataan yang tepat tentang diagram pencar (scatter plot)!",
-            options: [
-              "Titik menanjak dari kiri bawah ke kanan atas menunjukkan korelasi positif.",
-              "Titik menurun dari kiri atas ke kanan bawah menunjukkan korelasi negatif.",
-              "Titik menyebar acak merata menunjukkan tidak adanya korelasi linear.",
-              "Variabel terikat selalu diletakkan pada sumbu horizontal ($x$)."
-            ],
+            stem: "Data pengamatan memiliki rentang $x \\in [2, 12]$. Pilih SEMUA prediksi yang termasuk INTERPOLASI!",
+            options: ["$x = 4$", "$x = 8$", "$x = 11$", "$x = 25$"],
             answers: [0, 1, 2],
-            explanation: "Variabel bebas ($x$) berada di sumbu horizontal, sedangkan variabel terikat ($y$) di sumbu vertikal."
+            explanation: "$x = 25$ berada di luar $[2, 12]$ sehingga merupakan ekstrapolasi."
           },
           {
             type: "matching",
-            stem: "Pasangkan nilai $r$ dengan interpretasi kekuatan korelasinya!",
+            stem: "Pasangkan istilah prediksi dengan contohnya (data $x \\in [1, 10]$)!",
             pairs: [
-              { left: "$r = +0,92$", right: "Korelasi positif sangat kuat" },
-              { left: "$r = -0,85$", right: "Korelasi negatif sangat kuat" },
+              { left: "Prediksi saat $x = 5$", right: "Interpolasi" },
+              { left: "Prediksi saat $x = 50$", right: "Ekstrapolasi" },
+              { left: "Rumus prediksi", right: "$\\hat{y} = a + bx_0$" }
+            ],
+            explanation: "Interpolasi di dalam domain data, ekstrapolasi di luar domain data."
+          }
+        ],
+        37: [
+          {
+            type: "pg",
+            stem: "Diketahui $SS_{xy} = 30$, $SS_{xx} = 25$, dan $SS_{yy} = 40$. Nilai koefisien korelasi Pearson ($r$) mendekati...",
+            options: ["$0,95$", "$0,75$", "$0,60$", "$0,45$", "$0,82$"],
+            answer: 0,
+            explanation: "$r = \\frac{30}{\\sqrt{25\\times40}} = \\frac{30}{\\sqrt{1000}} \\approx 0,95$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan rentang dan interpretasi koefisien korelasi Pearson ($r$)!",
+            statements: [
+              "Nilai $r$ selalu berada pada rentang $-1 \\le r \\le 1$.",
+              "Nilai $r = -0,92$ menunjukkan korelasi negatif sangat kuat.",
+              "Tanda nilai $r$ berlawanan dengan tanda gradien $b$."
+            ],
+            answers: [true, true, false],
+            explanation: "Tanda nilai $r$ selalu sama dengan tanda gradien $b$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA nilai $r$ yang tergolong korelasi SANGAT KUAT ($|r| \\ge 0,8$)!",
+            options: ["$r = 0,91$", "$r = -0,88$", "$r = 0,82$", "$r = 0,35$"],
+            answers: [0, 1, 2],
+            explanation: "$r = 0,35$ tergolong korelasi lemah."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan nilai $r$ dengan interpretasinya!",
+            pairs: [
+              { left: "$r = +0,92$", right: "Positif sangat kuat" },
+              { left: "$r = -0,85$", right: "Negatif sangat kuat" },
               { left: "$r = 0,04$", right: "Tidak ada korelasi linear" }
             ],
             explanation: "Semakin dekat $|r|$ ke $1$, semakin kuat korelasi linearnya."
           }
-        ];
-      }
-
+        ],
+        38: [
+          {
+            type: "pg",
+            stem: "Jika koefisien determinasi $R^2 = 81\\%$ dan garis regresi menurun, nilai koefisien korelasi $r$ adalah...",
+            options: ["$-0,90$", "$+0,90$", "$-0,81$", "$+0,81$", "$-0,40$"],
+            answer: 0,
+            explanation: "Garis menurun berarti negatif: $r = -\\sqrt{0,81} = -0,90$."
+          },
+          {
+            type: "pgk",
+            stem: "Diketahui nilai $r = 0,8$ antara lama belajar ($x$) dan nilai ujian ($y$)!",
+            statements: [
+              "Koefisien determinasi $R^2 = 64\\%$.",
+              "Sebesar $64\\%$ variasi nilai ujian dijelaskan oleh lama belajar.",
+              "Sebesar $64\\%$ variasi dijelaskan oleh faktor lain di luar model."
+            ],
+            answers: [true, true, false],
+            explanation: "Variasi faktor lain adalah $100\\% - 64\\% = 36\\%$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang benar tentang koefisien determinasi $R^2$!",
+            options: ["$R^2 = r^2 \\times 100\\%$", "Rentang nilai $0\\% \\le R^2 \\le 100\\%$", "Selalu bernilai tak negatif", "Dapat bernilai $-64\\%$"],
+            answers: [0, 1, 2],
+            explanation: "Karena merupakan kuadrat dari $r$, $R^2$ tidak pernah negatif."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan nilai $r$ dengan nilai $R^2$-nya!",
+            pairs: [
+              { left: "$r = -0,7$", right: "$49\\%$" },
+              { left: "$r = 0,6$", right: "$36\\%$" },
+              { left: "$r = 0,5$", right: "$25\\%$" }
+            ],
+            explanation: "Kuadratkan nilai $r$ lalu kalikan $100\\%$."
+          }
+        ],
+        39: [
+          {
+            type: "pg",
+            stem: "Cara ilmiah terbaik untuk membuktikan adanya hubungan sebab-akibat (kausalitas) antar variabel adalah...",
+            options: [
+              "Melakukan eksperimen terkontrol (Randomized Controlled Trial)",
+              "Hanya menghitung koefisien korelasi $r$",
+              "Menghapus titik pencilan dari diagram pencar",
+              "Menggunakan ekstrapolasi jauh",
+              "Menggambar histogram"
+            ],
+            answer: 0,
+            explanation: "Eksperimen terkontrol mengisolasi variabel perancu untuk membuktikan kausalitas."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan kasus: penjualan es krim berkorelasi positif kuat dengan jumlah orang tenggelam!",
+            statements: [
+              "Ini merupakan contoh korelasi semu (spurious correlation).",
+              "Suhu udara panas bertindak sebagai variabel perancu (confounding variable).",
+              "Tingginya penjualan es krim menyebabkan orang tenggelam."
+            ],
+            answers: [true, true, false],
+            explanation: "Korelasi tidak selalu berarti kausalitas (sebab-akibat)."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA pernyataan yang tepat tentang korelasi vs kausalitas!",
+            options: ["Korelasi $\\not\\Rightarrow$ Kausalitas", "Variabel perancu dapat memicu korelasi semu", "Perlu kehati-hatian sebelum menyimpulkan sebab-akibat", "Jika $r = 0,95$ pasti ada hubungan sebab-akibat"],
+            answers: [0, 1, 2],
+            explanation: "Nilai $r$ yang sangat tinggi pun tetap bisa merupakan korelasi semu."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan istilah dengan maknanya!",
+            pairs: [
+              { left: "Korelasi semu", right: "Berkorelasi tanpa sebab-akibat nyata" },
+              { left: "Variabel perancu", right: "Faktor ketiga yang memengaruhi keduanya" },
+              { left: "Kausalitas", right: "Hubungan sebab-akibat teruji" }
+            ],
+            explanation: "Literasi data kritis untuk membedakan asosiasi dan sebab-akibat."
+          }
+        ],
+        40: [
+          {
+            type: "pg",
+            stem: "Jika $f(x) = x + 4$, $g(x) = 3x$, dan $A = \\begin{pmatrix} 5 & 2 \\\\ 1 & 3 \\end{pmatrix}$, selisih nilai $(f \\circ g)(2)$ dengan $\\det(A)$ adalah...",
+            options: ["$3$", "$10$", "$13$", "$23$", "$2$"],
+            answer: 0,
+            explanation: "$(f \\circ g)(2) = f(6) = 10$; $\\det(A) = 15 - 2 = 13$. Selisihnya $|10 - 13| = 3$."
+          },
+          {
+            type: "pgk",
+            stem: "Perhatikan rangkuman komprehensif Matematika Kelas XI (Bab 1–4) berikut!",
+            statements: [
+              "Invers komposisi memenuhi $(f \\circ g)^{-1} = g^{-1} \\circ f^{-1}$.",
+              "Ukuran penyebaran seperti IQR tidak terpengaruh oleh pencilan ekstrem.",
+              "Jika $\\hat{y} = 3 + 2x$ dan $R^2 = 0,64$, maka $r = -0,8$."
+            ],
+            answers: [true, true, false],
+            explanation: "Karena gradien positif ($b = 2 > 0$), maka $r = +\\sqrt{0,64} = +0,8$."
+          },
+          {
+            type: "mcma",
+            stem: "Pilih SEMUA rumus kunci Matematika Kelas XI yang BENAR!",
+            options: ["$\\det\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix} = ad - bc$", "$IQR = Q_3 - Q_1$", "$R^2 = r^2 \\times 100\\%$", "$\\det(2A_{2\\times2}) = 2\\det(A)$"],
+            answers: [0, 1, 2],
+            explanation: "Untuk matriks $2\\times2$, $\\det(2A) = 2^2\\det(A) = 4\\det(A)$."
+          },
+          {
+            type: "matching",
+            stem: "Pasangkan bab Matematika Kelas XI dengan konsep intinya!",
+            pairs: [
+              { left: "Bab 1 & Bab 2", right: "Fungsi Komposisi/Invers & Matriks" },
+              { left: "Bab 3", right: "Statistika Deskriptif & Box Plot" },
+              { left: "Bab 4", right: "Data Bivariat, Scatter & Regresi" }
+            ],
+            explanation: "Sinergi penuh 40 pertemuan Matematika Kelas XI Kurikulum Merdeka."
+          }
+        ]
+      };
+            
       // =========================================================================
       // 4. BANK SOAL TES SUMATIF (10 SOAL STANDAR TKA PER PAKET UJIAN)
       // =========================================================================
