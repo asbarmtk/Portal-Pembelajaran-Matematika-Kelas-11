@@ -114,9 +114,90 @@
     }
 
     @media print {
-      @page { size: A4 portrait; margin: 12mm 14mm; }
-      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #app-wrapper, #print-preview-modal, #pdf-render-overlay, #toast-box, #pin-modal, #upload-modal, #exam-violation-modal, .no-print {
+  .no-print, .btn-sim-jump { display: none !important; }
+  .lkpd-sheet { border: none; padding: 0; max-width: 100%; }
+  .lkpd-input, .lkpd-textarea { border: none; border-bottom: 1px dotted #475569; border-radius: 0; }
+}
+    
+    /* Pola Islami Halus pada Hero Header */
+    .islamic-hero-bg {
+      background: linear-gradient(135deg, #071b36 0%, #0b2952 45%, #17529e 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .islamic-hero-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: 0.08;
+      background-image:
+        radial-gradient(circle at 25px 25px, #ffffff 2px, transparent 0),
+        radial-gradient(circle at 75px 75px, #d4af37 1.5px, transparent 0);
+      background-size: 100px 100px;
+      pointer-events: none;
+    }
+
+    .islamic-divider {
+      height: 4px;
+      background: linear-gradient(90deg, #0b2952 0%, #3588eb 45%, #d4af37 50%, #3588eb 55%, #0b2952 100%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Styling Dokumen Resmi & Cetak A4 */
+    .doc-paper {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 4px 20px -2px rgba(11, 41, 82, 0.08);
+    }
+
+    .editable-highlight {
+      outline: 2px dashed #2563eb;
+      outline-offset: 4px;
+      background-color: #eff6ff;
+      border-radius: 0.5rem;
+      padding: 4px;
+    }
+
+    /* Konfigurasi Cetak A4 Sesuai Standar */
+    #print-area-root {
+      display: none;
+    }
+
+    /* Kontainer PDF Terlihat di Dalam Modal Overlay (Mencegah Halaman Kosong html2canvas) */
+    #pdf-visible-sheet {
+      width: 718px;
+      background: #ffffff;
+      color: #000000;
+      padding: 28px 34px;
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .pdf-avoid-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #app-wrapper,
+      #print-preview-modal,
+      #pdf-render-overlay,
+      #toast-box,
+      #pin-modal,
+      #upload-modal,
+      #exam-violation-modal,
+      .no-print {
         display: none !important;
       }
       #print-area-root {
@@ -126,16 +207,19 @@
         color: #000000 !important;
         position: static !important;
       }
-      .print-avoid-break { page-break-inside: avoid !important; break-inside: avoid !important; }
+      .print-avoid-break {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- KONTAINER CETAK A4 -->
+  <!-- KONTAINER CETAK A4 LEVEL LANGSUNG BODY -->
   <div id="print-area-root"></div>
 
-  <!-- MODAL OVERLAY RENDER PDF (TERLIHAT AGAR TIDAK BLANK) -->
+  <!-- MODAL OVERLAY RENDER PDF (TERLIHAT DI LAYAR AGAR HTML2PDF TIDAK BLANK) -->
   <div id="pdf-render-overlay" class="fixed inset-0 z-[100000] hidden bg-slate-900/90 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 no-print">
     <div class="max-w-[760px] mx-auto flex flex-col items-center">
       <div class="w-full sticky top-0 z-10 mb-3 p-3.5 rounded-2xl bg-pesantren-900 text-white border border-sky-400/40 shadow-xl flex flex-wrap items-center justify-between gap-3">
