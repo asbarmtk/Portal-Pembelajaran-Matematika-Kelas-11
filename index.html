@@ -5640,6 +5640,407 @@ function exportCurrentDocGoogleDocs() {
         initPortal();
       }
     })();
-  </script>
+
+   // === SISTEM DETEKSI PINDAH TAB (LANGSUNG AKTIF) ===
+const BATAS_PELANGGARAN = 2; // Ubah angka ini sesuai kebutuhan
+const KODE_GURU = "150820";    // Password rahasia guru untuk reset jika terkunci
+const STORAGE_KEY = "pelanggaran_tab_siswa";
+   
+let jumlahPelanggaranTab = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
+
+function buatAtauTampilkanOverlay() {
+  let overlay = document.getElementById("antiCheatOverlay");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "antiCheatOverlay";
+    overlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 999999;
+      background: rgba(15, 23, 42, 0.97); color: white;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; text-align: center; padding: 24px;
+      font-family: system-ui, -apple-system, sans-serif;
+    `;
+    document.body.appendChild(overlay);
+  }
+
+  const sisa = BATAS_PELANGGARAN - jumlahPelanggaranTab;
+
+  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
+    overlay.innerHTML = `
+      <h2 style="font-size:24px; color:#f87171; margin-bottom:10px; font-weight:bold;">
+        ⚠️ Akses Terkunci
+      </h2>
+      <p style="max-width:420px; margin-bottom:20px; color:#cbd5e1; line-height:1.5;">
+        Anda telah keluar atau berpindah tab sebanyak <b>${jumlahPelanggaranTab} kali</b>.
+        Silakan lapor ke guru untuk membuka kunci.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <input id="inputKodeGuru" type="password" placeholder="Kode Guru..."
+          style="padding:8px 12px; border-radius:6px; border:1px solid #475569; color:#0f172a; width:150px;">
+        <button onclick="window.resetPelanggaranGuru()"
+          style="padding:8px 16px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+          Buka Kunci
+        </button>
+      </div>
+    `;
+  } else {
+    overlay.innerHTML = `
+      <h2 style="font-size:24px; color:#fbbf24; margin-bottom:10px; font-weight:bold;">
+        ⚠️ Peringatan Pindah Tab!
+      </h2>
+      <p style="max-width:420px; margin-bottom:20px; color:#cbd5e1; line-height:1.5;">
+        Terdeteksi keluar dari halaman website.<br>
+        Pelanggaran ke-<b>${jumlahPelanggaranTab}</b> dari <b>${BATAS_PELANGGARAN}</b> (sisa toleransi: ${sisa} kali).
+      </p>
+      <button onclick="document.getElementById('antiCheatOverlay').style.display='none'"
+        style="padding:10px 22px; background:#0284c7; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">
+        Kembali Mengerjakan
+      </button>
+    `;
+  }
+  overlay.style.display = "flex";
+}
+
+function catatPelanggaran() {
+  if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
+    buatAtauTampilkanOverlay();
+    return;
+  }
+  jumlahPelanggaranTab++;
+  localStorage.setItem(STORAGE_KEY, String(jumlahPelanggaranTab));
+
+  // Ambil nama siswa dari sesi login & judul halaman saat ini
+  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+  const judulTabAktif = document.title || window.location.pathname;
+
+  // Kirim ke Google Spreadsheet
+  const namaSiswaKirim = (
+  (typeof namaAktif !== "undefined" && namaAktif) ||
+  document.getElementById("tka-student-name")?.value ||
+  "Tanpa Nama"
+).trim();
+  
+kirimPelanggaranKeSheet(namaSiswaKirim, fiturTerakhirDibuka, jumlahPelanggaranTab);
+  
+  buatAtauTampilkanOverlay();
+}
+
+    // Menyimpan nama fitur navigasi terakhir yang dibuka
+let fiturTerakhirDibuka = "Halaman Utama";
+
+// Otomatis mendeteksi klik pada menu navigasi / tab / tombol berpindah halaman
+document.addEventListener("click", (e) => {
+  const menu = e.target.closest("nav a, nav button, .nav-item, .nav-link, .tab-btn, [data-tab]");
+  if (menu) {
+    // 1. Ambil atribut data-title/title/aria-label jika ada, jika tidak ambil seluruh teks
+    const teksMentah = menu.getAttribute("data-title") || menu.getAttribute("title") || menu.innerText || menu.textContent || "";
+    
+    // 2. Ganti semua enter (\n) dan spasi ganda menjadi 1 spasi biasa (agar ikon + judul menyatu)
+    const namaMenu = teksMentah.replace(/\s+/g, " ").trim();
+    
+    if (namaMenu) {
+      // Batasi maksimal 60 karakter agar tetap rapi di Spreadsheet
+      fiturTerakhirDibuka = namaMenu.slice(0, 60);
+    }
+  }
+});
+    
+    // === KIRIM LAPORAN PELANGGARAN KE GOOGLE SPREADSHEET ===
+ const URL_SPREADSHEET = "https://script.google.com/macros/s/AKfycbxk6J9LXSIRxguC_JIsBj1KRsU3Up5u-hFQhZxXZb6Wb6RQ7Fv_RvViY3PjLD2Zy_rKFQ/exec";
+    
+    function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah) {
+  if (!URL_SPREADSHEET) return;
+
+  const waktuSekarang = new Date().toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+
+  const payload = JSON.stringify({
+    waktu: waktuSekarang,
+    nama: namaSiswa || "Tanpa Nama",
+    tab: judulTab || "-",
+    jumlah: jumlah || 0
+  });
+
+  const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(URL_SPREADSHEET, blob);
+  } else {
+    fetch(URL_SPREADSHEET, {
+      method: "POST",
+      mode: "no-cors",
+      keepalive: true,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: payload
+    }).catch((err) => console.error("Gagal kirim ke sheet:", err));
+  }
+}
+
+// Fungsi buka kunci oleh guru
+window.resetPelanggaranGuru = function () {
+  const input = document.getElementById("inputKodeGuru");
+  if (input && input.value === KODE_GURU) {
+    jumlahPelanggaranTab = 0;
+    localStorage.setItem(STORAGE_KEY, "0");
+    const overlay = document.getElementById("antiCheatOverlay");
+    if (overlay) overlay.style.display = "none";
+  } else {
+    alert("Kode guru salah!");
+  }
+};
+
+// Cek saat website baru dibuka (jika sebelumnya sudah terkunci)
+if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
+  window.addEventListener("DOMContentLoaded", buatAtauTampilkanOverlay);
+  if (document.readyState !== "loading") buatAtauTampilkanOverlay();
+}
+
+// Deteksi saat siswa berpindah tab atau minimize browser
+document.addEventListener("visibilitychange", () => {
+  // Jangan hitung pelanggaran jika siswa belum login
+  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
+    return;
+  }
+
+  if (document.hidden) {
+    catatPelanggaran();
+  }
+}); 
+    </script>
+  <script>
+// === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
+const PASSWORD_KELAS = "MTK12AB"; // <-- Ganti dengan password/token khusus Anda
+const LOGIN_STORAGE_KEY = "sesi_login_siswa";
+const KELAS_STORAGE_KEY = "sesi_kelas_siswa";
+
+function getSiswaAktif() {
+  return localStorage.getItem(LOGIN_STORAGE_KEY);
+}
+
+function getKelasAktif() {
+  return localStorage.getItem(KELAS_STORAGE_KEY) || localStorage.getItem("studentClass") || "";
+}
+
+function tampilkanTombolLogout(namaSiswa, kelasSiswa = "") {
+  let badge = document.getElementById("badgeLoginSiswa");
+  if (!badge) {
+    badge = document.createElement("div");
+    badge.id = "badgeLoginSiswa";
+    badge.style.cssText = `
+      position: fixed; top: 12px; right: 12px; z-index: 99990;
+      background: #0f172a; color: white; padding: 6px 12px;
+      border-radius: 999px; font-size: 12px; font-family: system-ui, sans-serif;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    `;
+    document.body.appendChild(badge);
+  }
+  const labelKelas = kelasSiswa ? ` (${kelasSiswa})` : "";
+  badge.innerHTML = `
+    <span>👤 <b>${namaSiswa}${labelKelas}</b></span>
+    <button onclick="window.logoutSiswa()" style="
+      background: #ef4444; color: white; border: none; padding: 3px 10px;
+      border-radius: 999px; font-size: 11px; cursor: pointer; font-weight: bold;
+    ">Logout</button>
+  `;
+}
+
+function tampilkanLayarLogin() {
+  const badge = document.getElementById("badgeLoginSiswa");
+  if (badge) badge.remove();
+
+  let loginOverlay = document.getElementById("loginOverlaySiswa");
+  if (!loginOverlay) {
+    loginOverlay = document.createElement("div");
+    loginOverlay.id = "loginOverlaySiswa";
+    loginOverlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 999998;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; font-family: system-ui, -apple-system, sans-serif;
+    `;
+    document.body.appendChild(loginOverlay);
+  }
+
+  loginOverlay.innerHTML = `
+    <div style="
+      background: white; width: 100%; max-width: 360px; padding: 28px;
+      border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      text-align: center;
+    ">
+      <h2 style="margin: 0 0 6px; color: #0f172a; font-size: 20px; font-weight: 800;">
+        Login Siswa
+      </h2>
+      <p style="margin: 0 0 20px; color: #64748b; font-size: 13px;">
+        Masukkan nama lengkap, kelas, dan token/password dari guru
+      </p>
+
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Nama Siswa
+        </label>
+        <input id="inputLoginNama" type="text" placeholder="Ketik nama lengkap Anda..."
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+      </div>
+
+      <div style="text-align: left; margin-bottom: 12px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Kelas
+        </label>
+        <select id="inputLoginKelas"
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:white;">
+          <option value="">-- Pilih Kelas --</option>
+          <option value="XII-A1">XII-A1</option>
+          <option value="XII-A2">XII-A2</option>
+          <option value="XII-A3">XII-A3</option>
+          <option value="XII-B1">XII-B1</option>
+          <option value="XII-B2">XII-B2</option>
+          <option value="XII-B3">XII-B3</option>
+        </select>
+      </div>
+
+      <div style="text-align: left; margin-bottom: 16px;">
+        <label style="display:block; font-size:12px; font-weight:600; color:#334155; margin-bottom:4px;">
+          Password / Token
+        </label>
+        <input id="inputLoginPass" type="password" placeholder="Masukkan password..."
+          style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px;">
+      </div>
+
+      <p id="pesanErrorLogin" style="color:#ef4444; font-size:12px; margin:0 0 12px; display:none;"></p>
+
+      <button onclick="window.prosesLoginSiswa()" style="
+        width: 100%; padding: 11px; background: #0284c7; color: white;
+        border: none; border-radius: 8px; font-size: 14px; font-weight: bold;
+        cursor: pointer;
+      ">Masuk</button>
+    </div>
+  `;
+  loginOverlay.style.display = "flex";
+
+  const passInput = document.getElementById("inputLoginPass");
+  if (passInput) {
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") window.prosesLoginSiswa();
+    });
+  }
+}
+
+window.prosesLoginSiswa = function () {
+  const nama = (document.getElementById("inputLoginNama").value || "").trim();
+  const kelas = (document.getElementById("inputLoginKelas").value || "").trim();
+  const pass = (document.getElementById("inputLoginPass").value || "").trim();
+  const errEl = document.getElementById("pesanErrorLogin");
+
+  if (!nama) {
+    errEl.textContent = "Nama siswa wajib diisi!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  if (!kelas) {
+    errEl.textContent = "Silakan pilih kelas terlebih dahulu!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  if (pass !== PASSWORD_KELAS) {
+    errEl.textContent = "Password / token salah!";
+    errEl.style.display = "block";
+    return;
+  }
+
+  localStorage.setItem(LOGIN_STORAGE_KEY, nama);
+  localStorage.setItem(KELAS_STORAGE_KEY, kelas);
+  localStorage.setItem("studentName", nama);
+  localStorage.setItem("studentClass", kelas);
+
+  window.currentStudent = { name: nama, class: kelas };
+
+  const loginOverlay = document.getElementById("loginOverlaySiswa");
+  if (loginOverlay) loginOverlay.style.display = "none";
+  tampilkanTombolLogout(nama, kelas);
+
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
+  }
+};
+
+// === 1. SAAT KLIK TOMBOL LOGOUT ===
+window.logoutSiswa = function () {
+  // Isi parameter ke-3 dengan "Sudah Logout" (SEBELUM localStorage dihapus)
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
+  }
+
+  localStorage.removeItem(LOGIN_STORAGE_KEY);
+  localStorage.removeItem(KELAS_STORAGE_KEY);
+  localStorage.removeItem("studentName");
+  localStorage.removeItem("studentClass");
+  window.currentStudent = { name: "", class: "" };
+
+  tampilkanLayarLogin();
+};
+
+// === 2. SAAT MENUTUP TAB ATAU KELUAR DARI WEBSITE ===
+let logKeluarSudahTerkirim = false;
+
+function kirimLogKeluarOtomatis() {
+  if (logKeluarSudahTerkirim) return;
+  const namaAktif = getSiswaAktif();
+  if (!namaAktif) return; // Abaikan jika memang belum login
+
+  logKeluarSudahTerkirim = true;
+
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Menutup Tab / Keluar Website", "Sudah Logout");
+  }
+}
+
+window.addEventListener("pagehide", kirimLogKeluarOtomatis);
+window.addEventListener("beforeunload", kirimLogKeluarOtomatis);
+
+window.addEventListener("pageshow", () => {
+  logKeluarSudahTerkirim = false;
+});
+    
+function jalankanLoginAman() {
+  try {
+    if (!document.body) return;
+    const aktif = getSiswaAktif();
+    const kelasAktif = getKelasAktif();
+    if (aktif && aktif.trim() !== "") {
+      localStorage.setItem("studentName", aktif);
+      if (kelasAktif) localStorage.setItem("studentClass", kelasAktif);
+      window.currentStudent = { name: aktif, class: kelasAktif };
+      tampilkanTombolLogout(aktif, kelasAktif);
+    } else {
+      tampilkanLayarLogin();
+    }
+  } catch (err) {
+    console.error("Error Login:", err);
+  }
+}
+
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", jalankanLoginAman);
+} else {
+  jalankanLoginAman();
+}
+
+window.addEventListener("load", () => {
+  if (!document.getElementById("loginOverlaySiswa") && !document.getElementById("badgeLoginSiswa")) {
+    jalankanLoginAman();
+  }
+  if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Baru Membuka Aplikasi");
+  }
+});
+</script>
 </body>
 </html>
