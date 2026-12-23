@@ -154,6 +154,30 @@
         break-inside: avoid !important;
       }
     }
+    #pdf-visible-sheet .katex,
+    #print-area-root .katex {
+      line-height: 1.5 !important;
+      overflow: visible !important;
+    }
+
+    #pdf-visible-sheet .katex-html,
+    #print-area-root .katex-html {
+      display: inline-block !important;
+      padding-top: 3px !important;
+      padding-bottom: 2px !important;
+      overflow: visible !important;
+    }
+
+    #pdf-visible-sheet .katex .sqrt > .root,
+    #pdf-visible-sheet .katex .svg-align,
+    #pdf-visible-sheet .katex svg {
+      overflow: visible !important;
+    }
+
+    #pdf-visible-sheet .katex .frac-line,
+    #pdf-visible-sheet .katex .sqrt > .vlist-t {
+      border-color: #0f172a !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -573,12 +597,9 @@
               <select id="sel-perangkat-bab" onchange="window.onPerangkatBabChange(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-pesantren-900"></select>
             </div>
             <div class="md:col-span-5">
-              <label class="block text-xs font-bold text-slate-600 mb-1">3. Pilih Pertemuan (1 – 40)</label>
-              <div class="flex items-center gap-2">
-                <button onclick="window.stepMeeting(-1)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold" title="Pertemuan Sebelumnya">◀</button>
-                <select id="sel-perangkat-pertemuan" onchange="window.selectMeeting(Number(this.value))" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-pesantren-900"></select>
-                <button onclick="window.stepMeeting(1)" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold" title="Pertemuan Berikutnya">▶</button>
-              </div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">3. Pilih Pertemuan (1 – 40)</label>
+            <select id="sel-perangkat-pertemuan" onchange="window.selectMeeting(Number(this.value))" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-pesantren-900"></select>
+            </div>
             </div>
           </div>
 
@@ -6031,20 +6052,23 @@ function downloadFromPreviewDOCX() {
      function formatMathToWordHtml(tex) {
   let formatted = (tex || "").trim();
 
-  // 1. Tangani Matriks (\begin{pmatrix}...\end{pmatrix}) dengan tabel Word
+  // 1. Hapus delimiter \left dan \right yang tidak dibutuhkan di Word
+  formatted = formatted.replace(/\\left|\\right/g, "");
+
+  // 2. Tangani Matriks (\begin{pmatrix}...\end{pmatrix}) dengan tabel Word
   formatted = formatted.replace(
     /\\begin\{pmatrix\}([\s\S]*?)\\end\{pmatrix\}/g,
     (_, inner) => {
       const rows = inner.trim().split(/\\\\/).map(r =>
         "<tr>" + r.trim().split("&").map(c =>
-          `<td style="padding:1px 5px; text-align:center; border:none; font-size:10pt;">${c.trim()}</td>`
+          `<td style="padding:1pt 5pt; text-align:center; border:none; font-size:10pt;">${c.trim()}</td>`
         ).join("") + "</tr>"
       ).join("");
-      return `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 3px; border-left:1.5pt solid #000000; border-right:1.5pt solid #000000;">${rows}</table>`;
+      return `<table style="border-collapse:collapse; width:auto; margin:2pt auto; border-left:1.5pt solid #000; border-right:1.5pt solid #000;">${rows}</table>`;
     }
   );
 
-  // 2. Pecahan Bersusun (\frac{pembilang}{penyebut}) memakai <table> asli agar rapi di Word
+  // 3. Pecahan Bersusun (\frac{pembilang}{penyebut}) yang valid untuk Word & Google Docs
   let prev;
   let guard = 0;
   do {
@@ -6052,36 +6076,36 @@ function downloadFromPreviewDOCX() {
     formatted = formatted.replace(
       /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
       (_, num, den) =>
-        `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 2px; font-size:90%; line-height:1.1;">` +
-        `<tr><td style="border:none; border-bottom:1pt solid #000000; padding:0 3px; text-align:center; vertical-align:bottom;">${num.trim()}</td></tr>` +
-        `<tr><td style="border:none; padding:0 3px; text-align:center; vertical-align:top;">${den.trim()}</td></tr>` +
-        `</table>`
+        ` <span style="display:inline-block; vertical-align:middle; text-align:center; margin:0 2pt; font-family:'Cambria Math','Times New Roman',serif;">` +
+        `<span style="border-bottom:1pt solid #000000; padding:0 2pt; font-size:95%;">${num.trim()}</span>` +
+        `<span style="font-size:80%;"> / </span>` +
+        `<span style="padding:0 2pt; font-size:95%;">${den.trim()}</span>` +
+        `</span> `
     );
     guard++;
-  } while (formatted !== prev && guard < 10);
+  } while (formatted !== prev && guard < 12);
 
-  // 3. Akar (\sqrt{...}) menggunakan simbol akar + garis atas (overline) agar seperti di PDF
+  // 4. Akar (\sqrt{...}) dengan simbol akar & teks di dalam kurung/overline aman Word
   do {
     prev = formatted;
     formatted = formatted.replace(
       /\\sqrt\{([^{}]+)\}/g,
       (_, inside) =>
-        `<span style="white-space:nowrap;">` +
-        `<span style="font-family:'Cambria Math','Symbol',serif; font-size:115%; vertical-align:middle;">√</span>` +
-        `<span style="border-top:1pt solid #000000; padding:0 2px; display:inline-block; vertical-align:middle;">${inside.trim()}</span>` +
+        `<span style="font-family:'Cambria Math','Times New Roman',serif; white-space:nowrap;">` +
+        `√(<span style="text-decoration:overline;">${inside.trim()}</span>)` +
         `</span>`
     );
     guard++;
-  } while (formatted !== prev && guard < 15);
+  } while (formatted !== prev && guard < 12);
 
-  // 4. Pangkat & Indeks (Superscript & Subscript)
+  // 5. Pangkat & Indeks (Superscript & Subscript)
   formatted = formatted
     .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
     .replace(/\^([0-9a-zA-Z+\-])/g, "<sup>$1</sup>")
     .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
     .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
 
-  // 5. Simbol Matematika & Huruf Yunani (HTML Entities / Unicode aman untuk Word)
+  // 6. Simbol Matematika & Huruf Yunani (Unicode aman untuk Word)
   const symbolMap = [
     [/\\circ/g, " ∘ "],
     [/\\cdot/g, " · "],
