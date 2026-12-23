@@ -6111,6 +6111,233 @@ function downloadFromPreviewDOCX() {
         showToast("Seluruh riwayat tugas telah dikosongkan.", "🗑️");
       }
 
+        // =========================================================================
+      // FUNGSI KONVERSI KOP SURAT & RUMUS MATEMATIKA YANG VALID UNTUK WORD (.DOCX)
+      // =========================================================================
+     function formatMathToWordHtml(tex) {
+        let formatted = tex;
+
+        // 1. Pecahan bertingkat atas-bawah asli tabel inline Word
+        let prev;
+        do {
+          prev = formatted;
+          formatted = formatted.replace(
+            /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+            function (_, num, den) {
+              return `<span style="display:inline-block; vertical-align:middle; text-align:center; margin:0 2px;"><span style="display:block; border-bottom:1px solid #000; padding:0 3px; font-size:90%;">${num.trim()}</span><span style="display:block; padding:0 3px; font-size:90%;">${den.trim()}</span></span>`;
+            }
+          );
+        } while (formatted !== prev);
+
+        // 2. Pangkat dan indeks
+        formatted = formatted
+          .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
+          .replace(/\^([0-9a-zA-Z])/g, "<sup>$1</sup>")
+          .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
+          .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
+
+        // 3. Simbol matematika menggunakan HTML Entities standar (aman di semua encoding Word)
+        formatted = formatted
+          .replace(/\\sqrt\{([^{}]+)\}/g, "√($1)")
+          .replace(/\\int/g, "∫")
+          .replace(/\\sum/g, "∑")
+          .replace(/\\infty/g, "∞")
+          .replace(/\\pi/g, "π")
+          .replace(/\\theta/g, "θ")
+          .replace(/\\alpha/g, "α")
+          .replace(/\\beta/g, "β")
+          .replace(/\\le|\\leq/g, "≤")
+          .replace(/\\ge|\\geq/g, "≥")
+          .replace(/\\neq/g, "≠")
+          .replace(/\\times/g, "×")
+          .replace(/\\div/g, "÷")
+          .replace(/\\pm/g, "±")
+          .replace(/\\cdot/g, "·")
+          .replace(/\\rightarrow|\\to|\\mapsto/g, "→")
+          .replace(/\\iff/g, "⇔")
+          .replace(/\\in/g, "∈")
+          .replace(/\\subset/g, "⊂")
+          .replace(/\\cup/g, "∪")
+          .replace(/\\cap/g, "∩")
+          .replace(/\\emptyset/g, "∅")
+          .replace(/\\mathbb\{R\}/g, "ℝ")
+          .replace(/\\mathbb\{Z\}/g, "ℤ")
+          .replace(/\\text\{([^{}]+)\}/g, "$1")
+          .replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g, "C($1, $2)")
+          .replace(/\\big|\\left|\\right|\\quad|\\;|\\,/g, " ")
+          .replace(/[{}]/g, "");
+
+        return formatted;
+      }
+      
+      function prepareCleanKatexHtml(sourceElement) {
+        const clone = sourceElement.cloneNode(true);
+
+        // 1. Kop Surat 3 Kolom Rapi (Identik dengan PDF)
+        const kopDiv = clone.querySelector(".border-b-4");
+        if (kopDiv) {
+          const kopTable = document.createElement("table");
+          kopTable.style.width = "100%";
+          kopTable.style.borderCollapse = "collapse";
+          kopTable.style.borderBottom = "3px double #0b2952";
+          kopTable.style.marginBottom = "12px";
+          kopTable.innerHTML = `
+            <tr>
+              <td style="width:65px; border:none; padding:6px; text-align:center; vertical-align:middle; background-color:#0b2952; color:#e5c14b;">
+                <p style="margin:0; font-size:18pt; font-weight:bold; color:#e5c14b;">∑</p>
+                <p style="margin:0; font-size:7pt; font-weight:bold; color:#bae6fd;">KELAS XII</p>
+              </td>
+              <td style="border:none; padding:6px 10px; text-align:center; vertical-align:middle;">
+                <p style="margin:0; font-size:9pt; font-weight:bold; text-transform:uppercase; color:#103b75;">
+                  Pondok Pesantren Darul Aman Gombara
+                </p>
+                <p style="margin:2px 0; font-size:13pt; font-weight:bold; text-transform:uppercase; color:#071b36;">
+                  SMAS Buq'atun Mubarakah Makassar
+                </p>
+                <p style="margin:0; font-size:9pt; color:#475569;">
+                  Perangkat Pembelajaran Kurikulum Merdeka • Matematika Kelas XII (Fase F Lanjut)
+                </p>
+              </td>
+              <td style="width:95px; border:none; padding:6px; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155;">
+                <p style="margin:0; font-weight:bold; color:#0b2952;">Tahun Ajaran</p>
+                <p style="margin:0;">2026 / 2027</p>
+                <p style="margin:2px 0 0 0; font-weight:bold; color:#0b2952;">Kelas XII</p>
+              </td>
+            </tr>
+          `;
+          const badgeSpan = kopDiv.querySelector("span.rounded-full");
+          const wrapper = document.createElement("div");
+          wrapper.appendChild(kopTable);
+          if (badgeSpan) {
+            const subBanner = document.createElement("p");
+            subBanner.style.textAlign = "center";
+            subBanner.style.fontWeight = "bold";
+            subBanner.style.fontSize = "10.5pt";
+            subBanner.style.backgroundColor = "#e6f0fd";
+            subBanner.style.color = "#0b2952";
+            subBanner.style.padding = "5px 10px";
+            subBanner.style.marginBottom = "12px";
+            subBanner.textContent = badgeSpan.textContent.trim();
+            wrapper.appendChild(subBanner);
+          }
+          kopDiv.replaceWith(wrapper);
+        }
+
+        // 2. Blok Tanda Tangan 2 Kolom Sejajar
+        const sigDiv = clone.querySelector(".grid.grid-cols-2");
+        if (sigDiv && sigDiv.textContent.includes("Mengetahui")) {
+          const cols = sigDiv.children;
+          const leftHtml = cols[0] ? cols[0].innerHTML : "";
+          const rightHtml = cols[1] ? cols[1].innerHTML : "";
+          const sigTable = document.createElement("table");
+          sigTable.style.width = "100%";
+          sigTable.style.borderCollapse = "collapse";
+          sigTable.style.marginTop = "20px";
+          sigTable.innerHTML = `
+            <tr>
+              <td style="width:50%; border:none; padding:6px; text-align:left; vertical-align:top; font-size:10.5pt;">
+                ${leftHtml}
+              </td>
+              <td style="width:50%; border:none; padding:6px; text-align:right; vertical-align:top; font-size:10.5pt;">
+                ${rightHtml}
+              </td>
+            </tr>
+          `;
+          sigDiv.replaceWith(sigTable);
+        }
+
+        // 3. Input/Textarea/Select menjadi kotak isian
+        clone.querySelectorAll("input, textarea, select").forEach(el => {
+          const box = document.createElement("p");
+          box.style.border = "1px solid #94a3b8";
+          box.style.padding = "6px 8px";
+          box.style.marginTop = "4px";
+          box.style.backgroundColor = "#f8fafc";
+          box.textContent = el.value || "(Belum diisi)";
+          el.replaceWith(box);
+        });
+
+        // 4. Konversi semua rumus KaTeX
+        clone.querySelectorAll(".katex").forEach(katexEl => {
+          const annotation = katexEl.querySelector('annotation[encoding="application/x-tex"]');
+          const rawTex = annotation ? annotation.textContent.trim() : katexEl.textContent.trim();
+          const formattedHtml = formatMathToWordHtml(rawTex);
+          const displayParent = katexEl.closest(".katex-display");
+
+          if (displayParent) {
+            const p = document.createElement("p");
+            p.style.textAlign = "center";
+            p.style.margin = "8px 0";
+            p.style.fontFamily = "'Cambria Math', 'Times New Roman', serif";
+            p.style.fontSize = "12pt";
+            p.innerHTML = formattedHtml;
+            displayParent.replaceWith(p);
+          } else {
+            const span = document.createElement("span");
+            span.style.fontFamily = "'Cambria Math', 'Times New Roman', serif";
+            span.innerHTML = formattedHtml;
+            katexEl.replaceWith(span);
+          }
+        });
+
+        // 5. Hapus tombol dan atribut class Tailwind yang tidak diperlukan Word
+        clone.querySelectorAll("button, .no-print").forEach(el => el.remove());
+
+        return clone.innerHTML;
+      }
+
+      function exportToRealDocx(sourceElement, filename) {
+  if (!sourceElement) {
+    showToast("Konten dokumen tidak ditemukan.", "⚠️");
+    return;
+  }
+
+  // 1. Bersihkan elemen & konversi rumus KaTeX + Kop Surat
+  const cleanBodyHtml = prepareCleanKatexHtml(sourceElement);
+
+  // 2. Bungkus dengan HTML standar tanpa namespace palsu Word
+  const fullHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="utf-8">
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.4; color: #0f172a; }
+        table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+        th { background-color: #0b2952; color: #ffffff; border: 1px solid #475569; padding: 5pt 7pt; font-size: 10pt; font-weight: bold; }
+        td { border: 1px solid #94a3b8; padding: 5pt 7pt; font-size: 10.5pt; vertical-align: top; }
+        h2, h3, h4 { color: #0b2952; margin-top: 10pt; margin-bottom: 4pt; }
+        p { margin-top: 2pt; margin-bottom: 5pt; }
+      </style>
+    </head>
+    <body>${cleanBodyHtml}</body>
+    </html>
+  `;
+
+  // 3. Wajib gunakan window.htmlDocx.asBlob() agar menjadi arsip ZIP .docx asli
+  if (typeof window.htmlDocx === "undefined") {
+    showToast("Library html-docx-js belum termuat. Periksa koneksi internet.", "⚠️");
+    return;
+  }
+
+  const docxBlob = window.htmlDocx.asBlob(fullHtml, {
+    orientation: "portrait",
+    margins: { top: 850, right: 850, bottom: 850, left: 850 }
+  });
+
+  const finalFilename = filename.replace(/\.(doc|docx|pdf)$/i, "") + ".docx";
+  const url = URL.createObjectURL(docxBlob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = finalFilename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast(`Dokumen "${finalFilename}" siap dibuka di Word & Google Docs!`, "📝");
+}
+
       // =========================================================================
       // 19. EVENT LISTENER PENGAWAS UJIAN KETAT & INISIALISASI
       // =========================================================================
