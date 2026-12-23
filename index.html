@@ -1521,10 +1521,6 @@
         }
       ];
 
-      // =========================================================================
-// BANK SOAL LKPD 40 PERTEMUAN (BERBEDA DARI CONTOH SOAL BAHAN AJAR)
-// Aktivitas 1: Pemahaman Konsep Dasar | Aktivitas 2: HOTS Standar TKA
-// =========================================================================
 const LKPD_QUESTIONS_XI = {
   // --- SEMESTER GANJIL: BAB 1 FUNGSI KOMPOSISI & INVERS (1–10) ---
   1: {
@@ -3409,6 +3405,31 @@ const LKPD_QUESTIONS_XI = {
         lockPortal: true, detectTabSwitch: true, fullscreenAndAntiCopy: true, maxViolations: 3
       };
 
+      function enterFullscreen() {
+  const elem = document.documentElement;
+  if (!document.fullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch((err) => {
+        console.warn("Gagal masuk fullscreen:", err);
+      });
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen(); // Safari
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen(); // IE11/Edge lama
+    }
+  }
+}
+
+function exitFullscreen() {
+  if (document.fullscreenElement) {
+    if (document.exitFullscreen) {
+      document.exitFullscreen();
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    }
+  }
+}
+
       function isExamLocked() { return Boolean(sumatifState.started && !sumatifState.submitted); }
 
       // State Laboratorium Virtual Diagram Pencar & Garis Regresi Linear (Bab 4)
@@ -3483,6 +3504,65 @@ const LKPD_QUESTIONS_XI = {
       // =========================================================================
       // 7. NAVIGASI TAB & MODE GURU
       // =========================================================================
+      const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz4vzHmEJoeJNW5PqOTxuE7O3f6ifvtEYi-u1_Q6FmXr2CclwusTQNKEa9Z5y6brUo/exec";
+
+      let currentStudent = {
+    name: localStorage.getItem("studentName") || "",
+    class: localStorage.getItem("studentClass") || ""
+  };
+
+      function kirimLogAktivitas(category, title, lockdownStatus = "Sedang Login") {
+  const savedName = (typeof currentStudent !== "undefined" && currentStudent.name)
+    ? currentStudent.name
+    : (localStorage.getItem("studentName") || "Belum Login");
+  const savedClass = (typeof currentStudent !== "undefined" && currentStudent.class)
+    ? currentStudent.class
+    : (localStorage.getItem("studentClass") || "-");
+
+  const payload = JSON.stringify({
+    date: new Date().toLocaleString("id-ID"),
+    studentName: savedName,
+    studentClass: savedClass,
+    category: category,
+    title: title,
+    lockdownStatus: lockdownStatus
+  });
+
+  // Gunakan sendBeacon agar data tetap terkirim meskipun tab langsung ditutup
+  if (navigator.sendBeacon && (lockdownStatus.includes("Logout") || lockdownStatus.includes("Keluar"))) {
+    const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+    navigator.sendBeacon(APPS_SCRIPT_URL, blob);
+    return;
+  }
+
+  fetch(APPS_SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    keepalive: true,
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: payload
+  })
+  .then(() => {
+    console.log("Log aktivitas terkirim:", savedName, savedClass, title, lockdownStatus);
+  })
+  .catch((err) => {
+    console.error("Gagal kirim log aktivitas:", err);
+  });
+}
+
+      window.kirimLogAktivitas = kirimLogAktivitas;
+
+const PetaHalaman = {
+  "home": ["Halaman Utama", "Membuka Beranda"],
+  "perangkat": ["Perangkat Pembelajaran", "Membuka Perangkat Pembelajaran"],
+  "kuis": ["Kuis", "Membuka Halaman Kuis"],
+  "sumatif": ["Tes Sumatif", "Membuka Halaman Tes Sumatif"],
+  "rekap": ["Rekap Nilai", "Melihat Rekap Nilai"],
+  "tugas": ["Kirim Tugas", "Membuka Form Kirim Tugas"]
+};
+      
       function switchTab(tab) {
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
           showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
@@ -3507,20 +3587,39 @@ const LKPD_QUESTIONS_XI = {
         if (tab === "sumatif") { if (!isExamLocked()) resetSumatifToIntro(); else renderSumatifWorkspace(); }
         if (tab === "rekap") renderRekapTab();
         if (tab === "tugas") renderTugasTab();
-      }
+      if (PetaHalaman[tab]) {
+  kirimLogAktivitas(PetaHalaman[tab][0], PetaHalaman[tab][1]);
+}
+}
 
       function jumpToSemesterPerangkat(sem) {
-        if (isExamLocked() && examLockConfig.lockPortal) return;
+        if (isExamLocked() && examLockConfig.lockPortal) {
+          showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
+          return;
+        }
         selectSemester(sem);
         switchTab("perangkat");
       }
 
+      function jumpToSemesterQuiz(sem) {
+        if (isExamLocked() && examLockConfig.lockPortal) {
+          showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
+          return;
+        }
+        selectSemester(sem);
+        switchTab("kuis");
+      }
+
       function openDirectMeetingFromMap(id) {
-        if (isExamLocked() && examLockConfig.lockPortal) return;
+        if (isExamLocked() && examLockConfig.lockPortal) {
+          showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
+          return;
+        }
         selectMeeting(id);
         switchTab("perangkat");
         switchDocSubTab("bahan");
       }
+
 
       function applyTeacherModeVisibility() {
         const show = state.teacherMode;
