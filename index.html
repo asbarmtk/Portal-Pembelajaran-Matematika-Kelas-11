@@ -57,6 +57,84 @@
       background-color: #f3f8ff;
       color: #0f172a;
     }
+
+    .lkpd-sheet {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 820px;
+  margin: 0 auto;
+  color: #1e293b;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.lkpd-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  border-bottom: 2px solid #0f766e;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.lkpd-section {
+  margin-bottom: 18px;
+}
+.lkpd-section h4 {
+  margin: 0 0 8px 0;
+  color: #0f766e;
+  font-size: 15px;
+  border-left: 4px solid #0f766e;
+  padding-left: 8px;
+}
+.lkpd-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.lkpd-table th, .lkpd-table td {
+  border: 1px solid #94a3b8;
+  padding: 8px;
+  text-align: left;
+}
+.lkpd-table th {
+  background: #f1f5f9;
+}
+.lkpd-input, .lkpd-textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+.lkpd-write-box {
+  border: 1px dashed #64748b;
+  border-radius: 8px;
+  min-height: 90px;
+  padding: 8px;
+  background: #f8fafc;
+}
+.btn-sim-jump {
+  background: #0f766e;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-sim-jump:hover {
+  background: #115e59;
+}
+
+@media print {
+  .no-print, .btn-sim-jump { display: none !important; }
+  .lkpd-sheet { border: none; padding: 0; max-width: 100%; }
+  .lkpd-input, .lkpd-textarea { border: none; border-bottom: 1px dotted #475569; border-radius: 0; }
+}
     
     /* Pola Islami Halus pada Hero Header */
     .islamic-hero-bg {
@@ -136,8 +214,7 @@
       #pin-modal,
       #upload-modal,
       #exam-violation-modal,
-      .no-print,
-      .btn-sim-jump {
+      .no-print {
         display: none !important;
       }
       #print-area-root {
@@ -147,42 +224,11 @@
         color: #000000 !important;
         position: static !important;
       }
-      .lkpd-sheet { border: none; padding: 0; max-width: 100%; }
-      .lkpd-input, .lkpd-textarea { border: none; border-bottom: 1px dotted #475569; border-radius: 0; }
       .print-avoid-break {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
     }
-    #pdf-visible-sheet .katex,
-#print-area-root .katex {
-  line-height: 1.85 !important;
-  overflow: visible !important;
-  display: inline-block !important;
-  padding-top: 6px !important;
-  padding-bottom: 5px !important;
-  vertical-align: middle !important;
-}
-
-#pdf-visible-sheet .katex-html,
-#print-area-root .katex-html {
-  display: inline-block !important;
-  padding-top: 5px !important;
-  padding-bottom: 4px !important;
-  overflow: visible !important;
-}
-
-#pdf-visible-sheet .katex .sqrt > .root,
-#pdf-visible-sheet .katex .sqrt > .vlist-t,
-#pdf-visible-sheet .katex .svg-align,
-#pdf-visible-sheet .katex svg {
-  overflow: visible !important;
-}
-
-#pdf-visible-sheet .katex .frac-line,
-#pdf-visible-sheet .katex .sqrt > .vlist-t {
-  border-color: #0f172a !important;
-}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
