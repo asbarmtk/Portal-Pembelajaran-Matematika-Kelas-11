@@ -57,67 +57,6 @@
       background-color: #f3f8ff;
       color: #0f172a;
     }
-
-    .islamic-hero-bg {
-      background: linear-gradient(135deg, #071b36 0%, #0b2952 45%, #17529e 100%);
-      position: relative;
-      overflow: hidden;
-    }
-    .islamic-hero-bg::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      opacity: 0.08;
-      background-image:
-        radial-gradient(circle at 25px 25px, #ffffff 2px, transparent 0),
-        radial-gradient(circle at 75px 75px, #d4af37 1.5px, transparent 0);
-      background-size: 100px 100px;
-      pointer-events: none;
-    }
-
-    .islamic-divider {
-      height: 4px;
-      background: linear-gradient(90deg, #0b2952 0%, #3588eb 45%, #d4af37 50%, #3588eb 55%, #0b2952 100%);
-    }
-
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    .doc-paper {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 4px 20px -2px rgba(11, 41, 82, 0.08);
-    }
-
-    .editable-highlight {
-      outline: 2px dashed #2563eb;
-      outline-offset: 4px;
-      background-color: #eff6ff;
-      border-radius: 0.5rem;
-      padding: 4px;
-    }
-
-    #print-area-root { display: none; }
-
-    #pdf-visible-sheet {
-      width: 718px;
-      background: #ffffff;
-      color: #000000;
-      padding: 28px 34px;
-      box-sizing: border-box;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    .pdf-avoid-break {
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-
-    @media print {
-  .no-print, .btn-sim-jump { display: none !important; }
-  .lkpd-sheet { border: none; padding: 0; max-width: 100%; }
-  .lkpd-input, .lkpd-textarea { border: none; border-bottom: 1px dotted #475569; border-radius: 0; }
-}
     
     /* Pola Islami Halus pada Hero Header */
     .islamic-hero-bg {
@@ -197,7 +136,8 @@
       #pin-modal,
       #upload-modal,
       #exam-violation-modal,
-      .no-print {
+      .no-print,
+      .btn-sim-jump {
         display: none !important;
       }
       #print-area-root {
@@ -207,6 +147,8 @@
         color: #000000 !important;
         position: static !important;
       }
+      .lkpd-sheet { border: none; padding: 0; max-width: 100%; }
+      .lkpd-input, .lkpd-textarea { border: none; border-bottom: 1px dotted #475569; border-radius: 0; }
       .print-avoid-break {
         page-break-inside: avoid !important;
         break-inside: avoid !important;
@@ -4114,17 +4056,16 @@ const PetaHalaman = {
     .replace(/</g, "<")
     .replace(/>/g, ">");
 
-  // 1. Pecahan bersusun: (a+b)/(c+d), x/2, 3/4, dll.
+  // Pecahan bersusun: (a+b)/(c+d), x/2, 3/4, dll.
   s = s.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
   s = s.replace(/\(([^()]+)\)\s*\/\s*([a-zA-Z0-9^]+)/g, "\\frac{$1}{$2}");
   s = s.replace(/([a-zA-Z0-9^]+)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
   s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*([a-zA-Z0-9]+)/g, "\\frac{$1}{$2}");
 
-  // 2. Pangkat otomatis: x^(2n+1) atau x^2
+  // Pangkat otomatis: x^(2n+1) atau x^2
   s = s.replace(/\^\(([^()]+)\)/g, "^{$1}");
   s = s.replace(/\^([a-zA-Z0-9+-]+)/g, "^{$1}");
 
-  // Bungkus bagian yang mengandung rumus agar dirender KaTeX per baris
   return s.split("\n").map(line => {
     if (line.includes("\\frac") || line.includes("^")) {
       return `$$${line}$$`;
@@ -5430,11 +5371,11 @@ function cleanCloneForExport(sourceHtml) {
       }
       
       function openPrintModalWithHTML(title, rawHtml, filename) {
-        currentPrintFilename = filename || "Dokumen_Matematika_Kelas_XI";
+        currentPrintFilename = filename || "Dokumen_Matematika_Kelas_XI.pdf";
         currentPrintRawHTML = rawHtml;
         document.getElementById("print-modal-title").textContent = title;
         const body = document.getElementById("print-modal-body");
-        body.innerHTML = rawHtml;
+        body.innerHTML = cleanCloneForExport(rawHtml);
         renderMathSafely(body);
         const modal = document.getElementById("print-preview-modal");
         modal.classList.remove("hidden");
@@ -5449,7 +5390,8 @@ function cleanCloneForExport(sourceHtml) {
 
       function executeDirectPrintA4() {
         const root = document.getElementById("print-area-root");
-        root.innerHTML = currentPreviewHTML;
+        if (!root) return;
+        root.innerHTML = cleanCloneForExport(currentPrintRawHTML);
         renderMathSafely(root);
         setTimeout(() => window.print(), 250);
       }
@@ -5509,7 +5451,7 @@ function cleanCloneForExport(sourceHtml) {
 
       function downloadFromPreviewA4PDF() {
         closePrintModal();
-        generateA4PdfViaVisibleOverlay(currentPreviewHTML, currentPreviewFilename);
+        generateA4PdfViaVisibleOverlay(currentPrintRawHTML, currentPrintFilename);
       }
 
 function syncLkpdInputsToClone(sourceEl, cloneEl) {
@@ -5558,9 +5500,9 @@ function syncLkpdInputsToClone(sourceEl, cloneEl) {
         const fname = state.docSubTab === "promes"
           ? `Promes_Matematika_XI_${state.semester}.pdf`
           : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.pdf`;
-        openPrintPreviewModal("Pratinjau Perangkat Pembelajaran A4 — Kelas XI", container.innerHTML, fname);
+        openPrintModalWithHTML("Pratinjau Perangkat Pembelajaran A4 — Kelas XI", container.innerHTML, fname);
       }
-
+      
 function generateWordDocxFile(rawHtmlContent, filename) {
   // 1. Bersihkan elemen interaktif (input/textarea diubah menjadi kotak teks)
   const tempDiv = document.createElement("div");
@@ -6127,48 +6069,37 @@ function downloadFromPreviewDOCX() {
 
   // 5. Simbol matematika & huruf Yunani menggunakan HTML Entities aman untuk Word
   const symbolMap = [
-    [/\\circ/g, " &#8728; "],
-    [/\\cdot/g, " &#183; "],
-    [/\\times/g, " &#215; "],
-    [/\\pm/g, " &#177; "],
-    [/\\neq/g, " &#8800; "],
-    [/\\le(?!ft)/g, " &#8804; "],
-    [/\\ge/g, " &#8805; "],
-    [/\\approx/g, " &#8776; "],
-    [/\\to/g, " &#8594; "],
-    [/\\rightarrow/g, " &#8594; "],
-    [/\\Rightarrow/g, " &#8658; "],
-    [/\\iff/g, " &#8660; "],
-    [/\\not\\Rightarrow/g, " &#8655; "],
-    [/\\in/g, " &#8712; "],
-    [/\\cap/g, " &#8745; "],
-    [/\\cup/g, " &#8746; "],
-    [/\\emptyset/g, " &#8709; "],
-    [/\\sum/g, " &#8721; "],
-    [/\\int/g, " &#8747; "],
-    [/\\mathbb\{R\}/g, "&#8477;"],
-    [/\\bar\{x\}/g, "x&#772;"],
-    [/\\hat\{y\}/g, "y&#770;"],
-    [/\\dots/g, "..."],
-    [/\\quad/g, "&nbsp;&nbsp;"],
-    [/\\;/g, "&nbsp;"],
-    [/\\,/g, "&nbsp;"],
-    [/\\text\{([^{}]+)\}/g, "$1"],
-    [/\\det/g, "det"],
-    [/\\log/g, "log"],
-    [/\\min/g, "min"],
-    [/\\max/g, "max"],
-    [/\\left|\\right|\\{|\\}/g, ""],
-    [/\\\\/g, " "]
+    [/\\circ/g, " ∘ "],
+    [/\\cdot/g, " · "],
+    [/\\times/g, " × "],
+    [/\\pm/g, " ± "],
+    [/\\neq/g, " ≠ "],
+    [/\\le/g, " ≤ "],
+    [/\\ge/g, " ≥ "],
+    [/\\to/g, " → "],
+    [/\\Rightarrow/g, " ⇒ "],
+    [/\\iff/g, " ⇔ "],
+    [/\\in/g, " ∈ "],
+    [/\\emptyset/g, " ∅ "],
+    [/\\cap/g, " ∩ "],
+    [/\\sum/g, " ∑ "],
+    [/\\approx/g, " ≈ "],
+    [/\\mathbb\{R\}/g, "R"],
+    [/\\hat\{y\}/g, "ŷ"],
+    [/\\bar\{x\}/g, "x̄"],
+    [/\\bar\{y\}/g, "ȳ"],
+    [/\\text\{([^{}]+)\}/g, "$1"]
   ];
-  symbolMap.forEach(([regex, entity]) => {
-    formatted = formatted.replace(regex, entity);
+
+  symbolMap.forEach(([regex, rep]) => {
+    formatted = formatted.replace(regex, rep);
   });
 
-  // Bersihkan sisa kurung kurawal & backslash
-  formatted = formatted.replace(/\\([{}_])/g, "$1").replace(/[{}]/g, "");
+  return formatted.replace(/\\/g, "");
+}
 
-  return `<span style="font-family:'Cambria Math','Times New Roman',serif; font-style:italic;">${formatted}</span>`;
+      function generateAndDownloadA4PDF(htmlContent, filename) {
+  generateA4PdfViaVisibleOverlay(htmlContent, filename);
 }
       
       function prepareCleanKatexHtml(sourceElement) {
@@ -6490,69 +6421,71 @@ function downloadFromPreviewDOCX() {
       // 21. EKSPOS SEMUA FUNGSI KE GLOBAL (window) & INISIALISASI PORTAL
       // =========================================================================
       Object.assign(window, {
-        switchTab,
-        jumpToSemesterPerangkat,
-        openDirectMeetingFromMap,
-        toggleTeacherMode,
-        closePinModal,
-        verifyTeacherPin,
-        toggleHomeEditMode,
-        selectSemester,
-        onPerangkatBabChange,
-        selectMeeting,
-        stepMeeting,
-        switchDocSubTab,
-        saveLkpdField,
-        toggleDocEditMode,
-        resetDocDefault,
-        applyScatterPreset,
-        clearScatterLab,
-        addScatterPointFromInput,
-        recordAnswer,
-        recordPgkAnswer,
-        recordMcmaAnswer,
-        recordMatchingAnswer,
-        startNewQuizSession,
-        toggleQuizEditMode,
-        saveCustomQuizJSON,
-        submitQuizAnswers,
-        updateExamSecurityConfig,
-        acknowledgeExamViolation,
-        selectSumatifType,
-        resetSumatifToIntro,
-        toggleSumatifEditMode,
-        saveCustomSumatifJSON,
-        startSumatifSession,
-        submitSumatifAnswers,
-        openUploadModal,
-        openPerangkatUpload,
-        openQuizUpload,
-        openSumatifUpload,
-        closeUploadModal,
-        processFileUpload,
-        deleteUploadedFile,
-        renderRekapTab,
-        clearAllScores,
-        exportScoresCSV,
-        closePrintModal,
-        closePdfRenderOverlay,
-        fallbackBrowserPrintFromPdfOverlay,
-        executeDirectPrintA4,
-        downloadFromPreviewA4PDF,
-        downloadFromPreviewDOCX,
-        exportCurrentDocPDF,
-        exportCurrentDocDOCX,
-        printCurrentDocA4,
-        exportLastQuizResultPDF,
-        exportLastSumatifResultPDF,
-        exportScoreRecordPDF,
-        exportRekapPDF,
-        toggleGdriveConfigPanel,
-        saveGdriveConfig,
-        submitTugasToDrive,
-        deleteTugasHistoryItem,
-        clearAllTugasHistory
-      });
+  switchTab,
+  jumpToSemesterPerangkat,
+  jumpToSemesterQuiz,
+  openDirectMeetingFromMap,
+  toggleTeacherMode,
+  closePinModal,
+  verifyTeacherPin,
+  toggleHomeEditMode,
+  selectSemester,
+  onPerangkatBabChange,
+  selectMeeting,
+  stepMeeting,
+  switchDocSubTab,
+  toggleDocEditMode,
+  resetDocDefault,
+  saveLkpdField,
+  updateLkpdMathPreview,
+  applyScatterPreset,
+  clearScatterLab,
+  addScatterPointFromInput,
+  startNewQuizSession,
+  toggleQuizEditMode,
+  saveCustomQuizJSON,
+  submitQuizAnswers,
+  recordAnswer,
+  recordPgkAnswer,
+  recordMcmaAnswer,
+  recordMatchingAnswer,
+  selectSumatifType,
+  startSumatifSession,
+  submitSumatifAnswers,
+  toggleSumatifEditMode,
+  saveCustomSumatifJSON,
+  updateExamSecurityConfig,
+  acknowledgeExamViolation,
+  openUploadModal,
+  openPerangkatUpload,
+  openQuizUpload,
+  openSumatifUpload,
+  closeUploadModal,
+  processFileUpload,
+  deleteUploadedFile,
+  renderRekapTab,
+  clearAllScores,
+  exportScoresCSV,
+  exportRekapPDF,
+  exportLastQuizResultPDF,
+  exportLastSumatifResultPDF,
+  exportScoreRecordPDF,
+  exportCurrentDocPDF,
+  exportCurrentDocDOCX,
+  printCurrentDocA4,
+  openPrintModalWithHTML,
+  closePrintModal,
+  executeDirectPrintA4,
+  downloadFromPreviewA4PDF,
+  downloadFromPreviewDOCX,
+  closePdfRenderOverlay,
+  fallbackBrowserPrintFromPdfOverlay,
+  toggleGdriveConfigPanel,
+  saveGdriveConfig,
+  submitTugasToDrive,
+  deleteTugasHistoryItem,
+  clearAllTugasHistory
+});
 
       async function initPortal() {
         await loadAllPersistentData();
@@ -6580,16 +6513,18 @@ function downloadFromPreviewDOCX() {
         }
 
         // Render seluruh elemen awal & dropdown
-        renderCurriculumMapChips();
-        applyHomeSavedTexts();
-        syncSemesterSelectors();
-        syncPerangkatSelectors();
-        syncQuizSelectors();
-        renderQuizWorkspace();
-        populateSumatifPackageSelect();
-        populateTugasMeetingSelect();
-        applyTeacherModeVisibility();
-        renderMathSafely(document.body);
+        document.addEventListener("DOMContentLoaded", async () => {
+  await loadAllPersistentData();
+  renderCurriculumMapChips();
+  applyHomeSavedTexts();
+  syncSemesterSelectors();
+  syncPerangkatSelectors();
+  syncQuizSelectors();
+  populateSumatifPackageSelect();
+  populateTugasMeetingSelect();
+  applyTeacherModeVisibility();
+  renderMathSafely(document.body);
+});
 
         // Pulihkan sesi ujian jika sebelumnya halaman ter-refresh saat ujian berlangsung
         restoreExamSessionOnReload();
