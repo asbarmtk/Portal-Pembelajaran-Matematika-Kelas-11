@@ -4118,15 +4118,19 @@ const PetaHalaman = {
       }
 
       async function saveLkpdField(meetingId, field, value) {
-        const key = `lkpd_xi_p${meetingId}_${field}`;
-        cachedEdits[key] = value;
-        await dbPut("edits", { key, value });
-        
-      // Simpan nama & kelas ke localStorage agar terbaca di log aktivitas
+  const key = `lkpd_xi_p${meetingId}_${field}`;
+  cachedEdits[key] = value;
+  await dbPut("edits", { key, value });
+
+  // Perbarui pratinjau rumus secara langsung saat mengetik
+  if (field === "ans1" || field === "ans2") {
+    updateLkpdMathPreview(meetingId, field, value);
+  }
+
+  // Simpan nama & kelas ke localStorage agar terbaca di log aktivitas
   if (field === "student" && value.trim()) localStorage.setItem("studentName", value.trim());
   if (field === "class" && value.trim()) localStorage.setItem("studentClass", value.trim());
 }
-
       function convertMathTextToLatex(text) {
   if (!text) return "";
   let s = text
