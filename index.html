@@ -4101,7 +4101,49 @@ const PetaHalaman = {
         const key = `lkpd_xi_p${meetingId}_${field}`;
         cachedEdits[key] = value;
         await dbPut("edits", { key, value });
-      }
+        
+      // Simpan nama & kelas ke localStorage agar terbaca di log aktivitas
+  if (field === "student" && value.trim()) localStorage.setItem("studentName", value.trim());
+  if (field === "class" && value.trim()) localStorage.setItem("studentClass", value.trim());
+}
+
+      function convertMathTextToLatex(text) {
+  if (!text) return "";
+  let s = text
+    .replace(/&/g, "&")
+    .replace(/</g, "<")
+    .replace(/>/g, ">");
+
+  // 1. Pecahan bersusun: (a+b)/(c+d), x/2, 3/4, dll.
+  s = s.replace(/\(([^()]+)\)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
+  s = s.replace(/\(([^()]+)\)\s*\/\s*([a-zA-Z0-9^]+)/g, "\\frac{$1}{$2}");
+  s = s.replace(/([a-zA-Z0-9^]+)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
+  s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*([a-zA-Z0-9]+)/g, "\\frac{$1}{$2}");
+
+  // 2. Pangkat otomatis: x^(2n+1) atau x^2
+  s = s.replace(/\^\(([^()]+)\)/g, "^{$1}");
+  s = s.replace(/\^([a-zA-Z0-9+-]+)/g, "^{$1}");
+
+  // Bungkus bagian yang mengandung rumus agar dirender KaTeX per baris
+  return s.split("\n").map(line => {
+    if (line.includes("\\frac") || line.includes("^")) {
+      return `$$${line}$$`;
+    }
+    return line;
+  }).join("<br>");
+}
+    
+function updateLkpdMathPreview(meetingId, field, value) {
+  const previewEl = document.getElementById(`lkpd-preview-${meetingId}-${field}`);
+  if (!previewEl) return;
+  if (!value.trim()) {
+    previewEl.innerHTML = `<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>`;
+    return;
+  }
+  previewEl.innerHTML = convertMathTextToLatex(value);
+  renderMathSafely(previewEl);
+}
+window.updateLkpdMathPreview = updateLkpdMathPreview;
 
       function getDocStorageKey() {
         return state.docSubTab === "promes" ? `doc_xi_promes_${state.semester}` : `doc_xi_${state.docSubTab}_p${state.meetingId}`;
@@ -4113,9 +4155,19 @@ const PetaHalaman = {
         const m = MEETINGS_XI.find(x => x.id === state.meetingId) || MEETINGS_XI[0];
         const key = getDocStorageKey();
 
-        container.innerHTML = cachedEdits[key] ? cachedEdits[key] : generateDefaultDocHTML(state.docSubTab, m);
-        container.contentEditable = state.docEditMode ? "true" : "false";
-        container.classList.toggle("editable-highlight", state.docEditMode);
+        if (cachedEdits[key]) {
+    container.innerHTML = cachedEdits[key];
+  } else {
+    container.innerHTML = generateDefaultDocHTML(state.docSubTab, m);
+  }
+
+  if (state.docEditMode) {
+    container.contentEditable = "true";
+    container.classList.add("editable-highlight");
+  } else {
+    container.contentEditable = "false";
+    container.classList.remove("editable-highlight");
+  }
 
         const scope = state.docSubTab === "promes"
           ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}`
@@ -4123,10 +4175,18 @@ const PetaHalaman = {
         renderAttachmentsForScope(scope, "attachments-perangkat");
         renderMathSafely(container);
 
-        if (state.docSubTab === "bahan" && m.bab === 4) {
-          setTimeout(() => initAndRenderScatterLab(), 40);
-        }
-      }
+        if (state.docSubTab === "bahan" && m.bab === 1) {
+    setTimeout(() => renderTransformLabCanvas(), 40);
+  }
+
+  const PetaSubTab = {
+    "promes": `Membuka Promes (${state.semester === "ganjil" ? "Ganjil" : "Genap"})`,
+    "modul": `Membuka Modul Ajar - Pertemuan ${m.id}`,
+    "bahan": `Membuka Bahan Ajar - Pertemuan ${m.id}`,
+    "lkpd": `Membuka LKPD - Pertemuan ${m.id}`
+  };
+  kirimLogAktivitas("Perangkat Pembelajaran", PetaSubTab[state.docSubTab] || `Membuka ${state.docSubTab}`);
+}
 
       async function toggleDocEditMode() {
         const container = document.getElementById("perangkat-doc-container");
@@ -4618,200 +4678,276 @@ function getQuizQuestionsForMeeting(meetingId) {
       // =========================================================================
       // 14. TES SUMATIF TKA & MODE PENGAWAS UJIAN KETAT (EXAM LOCKDOWN)
       // =========================================================================
+      function playViolationBeep() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.29);
+        } catch (e) {}
+      }
+
+      function updateExamSecurityConfig() {
+        const cLock = document.getElementById("cfg-lock-portal");
+        const cDetect = document.getElementById("cfg-detect-tab");
+        const cFs = document.getElementById("cfg-fullscreen-anticopy");
+        const cMax = document.getElementById("cfg-max-violations");
+        if (cLock) examLockConfig.lockPortal = cLock.checked;
+        if (cDetect) examLockConfig.detectTabSwitch = cDetect.checked;
+        if (cFs) examLockConfig.fullscreenAndAntiCopy = cFs.checked;
+        if (cMax) examLockConfig.maxViolations = Number(cMax.value) || 3;
+
+        const pill = document.getElementById("exam-lockdown-status-pill");
+        if (pill) {
+          const anyActive = examLockConfig.lockPortal || examLockConfig.detectTabSwitch || examLockConfig.fullscreenAndAntiCopy;
+          pill.textContent = anyActive
+            ? `✓ Pengawas Aktif (Maks ${examLockConfig.maxViolations}x Pelanggaran)`
+            : "⚠️ Pengawas Ujian Nonaktif";
+          pill.className = anyActive
+            ? "px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 self-start sm:self-center"
+            : "px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 self-start sm:self-center";
+        }
+      }
+
       function syncExamLockdownUI() {
         const locked = isExamLocked();
-        const cfgLock = document.getElementById("cfg-lock-portal");
-        const cfgTab = document.getElementById("cfg-detect-tab");
-        const cfgFull = document.getElementById("cfg-fullscreen-anticopy");
-        const cfgMax = document.getElementById("cfg-max-violations");
-        const roleBadge = document.getElementById("exam-lockdown-role-badge");
-        const statusPill = document.getElementById("exam-lockdown-status-pill");
-        const settingsPanel = document.getElementById("exam-lockdown-settings-panel");
-        const canEditCfg = state.teacherMode && !locked;
+        const canEditExamCfg = Boolean(state.teacherMode && !locked);
 
-        [cfgLock, cfgTab, cfgFull, cfgMax].forEach(el => {
-          if (!el) return;
-          el.disabled = !canEditCfg;
-          el.classList.toggle("opacity-70", !canEditCfg);
-          el.classList.toggle("cursor-not-allowed", !canEditCfg);
-        });
-        document.querySelectorAll(".exam-cfg-label").forEach(lbl => {
-          lbl.classList.toggle("opacity-70", !canEditCfg);
-          lbl.classList.toggle("cursor-not-allowed", !canEditCfg);
-          lbl.classList.toggle("cursor-pointer", canEditCfg);
-        });
-
-        if (roleBadge) {
-          roleBadge.textContent = canEditCfg
-            ? "🔓 Mode Guru Aktif (Pengaturan Dapat Diubah)"
-            : (locked ? "🛡️ Ujian Berlangsung (Terkunci Permanen)" : "🔒 Terkunci (Aktifkan Mode Guru untuk Mengedit)");
-        }
-
-        if (statusPill) {
-          statusPill.textContent = locked
-            ? `🛡️ Ujian Berjalan • Pelanggaran: ${sumatifState.violations} / ${examLockConfig.maxViolations}`
-            : `✓ Pengawas Aktif (Maks ${examLockConfig.maxViolations}x Pelanggaran)`;
-        }
-
-        ["home", "perangkat", "kuis", "rekap", "tugas"].forEach(t => {
-          const nav = document.getElementById(`nav-${t}`);
-          if (nav) {
-            const shouldLock = locked && examLockConfig.lockPortal;
-            nav.classList.toggle("opacity-40", shouldLock);
-            nav.classList.toggle("cursor-not-allowed", shouldLock);
+        // Kunci/buka tab navigasi portal lainnya saat ujian berlangsung
+        ["home", "perangkat", "kuis", "rekap", "tugas"].forEach(tabName => {
+          const navBtn = document.getElementById(`nav-${tabName}`);
+          if (!navBtn) return;
+          if (locked && examLockConfig.lockPortal) {
+            navBtn.classList.add("opacity-45", "cursor-not-allowed");
+            navBtn.setAttribute("title", "Dikunci selama Tes Sumatif TKA berlangsung");
+          } else {
+            navBtn.classList.remove("opacity-45", "cursor-not-allowed");
+            navBtn.removeAttribute("title");
           }
         });
 
         const btnTeacher = document.getElementById("btn-teacher-mode");
-        if (btnTeacher) btnTeacher.classList.toggle("opacity-40", locked && examLockConfig.lockPortal);
+        if (btnTeacher) {
+          btnTeacher.disabled = Boolean(locked && examLockConfig.lockPortal);
+          btnTeacher.classList.toggle("opacity-50", Boolean(locked && examLockConfig.lockPortal));
+        }
 
-        const selPkg = document.getElementById("sel-sumatif-package");
+        const pkgSel = document.getElementById("sel-sumatif-package");
+        if (pkgSel) pkgSel.disabled = Boolean(locked && examLockConfig.lockPortal);
+
         const btnStartTop = document.getElementById("btn-start-sumatif-top");
-        if (selPkg) selPkg.disabled = locked;
         if (btnStartTop) {
           btnStartTop.disabled = locked;
-          btnStartTop.textContent = locked ? "🔒 Ujian Berjalan" : "🚀 Mulai Ujian";
+          btnStartTop.classList.toggle("opacity-50", locked);
+          btnStartTop.textContent = locked ? "🔒 Ujian Berlangsung" : "🚀 Mulai Ujian";
         }
-        if (settingsPanel) settingsPanel.classList.toggle("hidden", locked);
+
+        // Pengaturan Pengawas Ujian TERKUNCI kecuali Mode Guru Aktif (dan ujian tidak sedang berlangsung)
+        ["cfg-lock-portal", "cfg-detect-tab", "cfg-fullscreen-anticopy", "cfg-max-violations"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.disabled = !canEditExamCfg;
+            el.classList.toggle("opacity-70", !canEditExamCfg);
+            el.classList.toggle("cursor-not-allowed", !canEditExamCfg);
+          }
+        });
+
+        document.querySelectorAll(".exam-cfg-label").forEach(lbl => {
+          lbl.classList.toggle("opacity-70", !canEditExamCfg);
+          lbl.classList.toggle("cursor-not-allowed", !canEditExamCfg);
+          lbl.classList.toggle("cursor-pointer", canEditExamCfg);
+        });
+
+        const roleBadge = document.getElementById("exam-lockdown-role-badge");
+        if (roleBadge) {
+          if (canEditExamCfg) {
+            roleBadge.textContent = "🔓 Mode Guru Aktif (Dapat Diedit)";
+            roleBadge.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-islamicgold-400/25 text-islamicgold-400 border border-islamicgold-400/50";
+          } else {
+            roleBadge.textContent = "🔒 Terkunci (Aktifkan Mode Guru untuk Mengedit)";
+            roleBadge.className = "px-3 py-1 rounded-full text-[11px] font-extrabold bg-rose-500/25 text-rose-200 border border-rose-400/40";
+          }
+        }
       }
 
-      function updateExamSecurityConfig() {
-        if (!state.teacherMode || isExamLocked()) return;
-        examLockConfig.lockPortal = document.getElementById("cfg-lock-portal").checked;
-        examLockConfig.detectTabSwitch = document.getElementById("cfg-detect-tab").checked;
-        examLockConfig.fullscreenAndAntiCopy = document.getElementById("cfg-fullscreen-anticopy").checked;
-        examLockConfig.maxViolations = Number(document.getElementById("cfg-max-violations").value) || 3;
-        dbPut("edits", { key: "exam_lock_config_xi", value: JSON.stringify(examLockConfig) });
+      function enterExamFullscreenSafely() {
+  if (!examLockConfig.fullscreenAndAntiCopy) return;
+  try {
+    const docEl = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (docEl.requestFullscreen) {
+        docEl.requestFullscreen().catch(() => {});
+      } else if (docEl.webkitRequestFullscreen) {
+        docEl.webkitRequestFullscreen(); // Dukungan Safari
+      }
+    }
+  } catch (e) {}
+}
+
+      function releaseExamLockdown() {
         syncExamLockdownUI();
-        showToast("Pengaturan Pengawas Ujian Ketat disimpan.", "🛡️");
-      }
-
-      function tryEnterFullscreen() {
-        if (!examLockConfig.fullscreenAndAntiCopy) return;
-        const docEl = document.documentElement;
-        if (docEl.requestFullscreen && !document.fullscreenElement) {
-          docEl.requestFullscreen().catch(() => {});
+        const vModal = document.getElementById("exam-violation-modal");
+        if (vModal) {
+          vModal.classList.add("hidden");
+          vModal.classList.remove("flex");
         }
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch (e) {}
       }
 
-      function tryExitFullscreen() {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
-      }
-
-      function registerExamViolation(reasonText) {
+      function triggerExamViolation(reasonText) {
         if (!isExamLocked() || !examLockConfig.detectTabSwitch) return;
         const now = Date.now();
-        if (now - sumatifState.lastViolationAt < 1800) return;
+        // Debounce 1.2 detik agar event visibilitychange + blur tidak terhitung ganda bersamaan
+        if (now - sumatifState.lastViolationAt < 1200) return;
         sumatifState.lastViolationAt = now;
         sumatifState.violations += 1;
 
-        const maxV = examLockConfig.maxViolations;
-        const counterText = document.getElementById("exam-violation-counter-text");
-        const descText = document.getElementById("exam-violation-desc");
-        const badgeEl = document.getElementById("tka-violation-badge");
+        playViolationBeep();
 
-        if (badgeEl) {
-          badgeEl.textContent = `🚨 Pelanggaran: ${sumatifState.violations} / ${maxV}`;
-          badgeEl.className = "px-3 py-1 rounded-xl bg-rose-600 text-white text-xs font-extrabold animate-pulse";
+        const badgeCounter = document.getElementById("live-violation-badge");
+        if (badgeCounter) {
+          badgeCounter.textContent = `Pelanggaran: ${sumatifState.violations}/${examLockConfig.maxViolations}`;
         }
-        syncExamLockdownUI();
 
-        if (sumatifState.violations >= maxV) {
-          if (counterText) counterText.textContent = `${sumatifState.violations} / ${maxV} (AUTO-SUBMIT)`;
-          showToast("🚨 Batas toleransi pindah tab terlampaui! Jawaban ujian dikumpulkan otomatis.", "🚨");
-          submitSumatifAnswers(true, `Auto-submit (${sumatifState.violations}/${maxV} pelanggaran: ${reasonText})`);
+        if (sumatifState.violations >= examLockConfig.maxViolations) {
+          const vModal = document.getElementById("exam-violation-modal");
+          if (vModal) {
+            vModal.classList.add("hidden");
+            vModal.classList.remove("flex");
+          }
+          showToast(`🚨 Batas pelanggaran (${examLockConfig.maxViolations}x) tercapai! Ujian dikumpulkan otomatis.`, "🚨");
+          submitSumatifAnswers(true, `Auto-Submit Pelanggaran Pindah Tab (${sumatifState.violations}/${examLockConfig.maxViolations})`);
           return;
         }
 
-        if (counterText) counterText.textContent = `${sumatifState.violations} / ${maxV}`;
-        if (descText) descText.textContent = `Sistem mendeteksi: ${reasonText}. Dilarang meninggalkan lembar Tes Sumatif TKA selama ujian berlangsung!`;
-        const modal = document.getElementById("exam-violation-modal");
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
+        const descEl = document.getElementById("exam-violation-desc");
+        const countEl = document.getElementById("exam-violation-counter-text");
+        if (descEl && reasonText) {
+          descEl.textContent = reasonText;
+        }
+        if (countEl) {
+          countEl.textContent = `${sumatifState.violations} / ${examLockConfig.maxViolations}`;
+        }
+        const vModal = document.getElementById("exam-violation-modal");
+        if (vModal) {
+          vModal.classList.remove("hidden");
+          vModal.classList.add("flex");
+        }
       }
 
       function acknowledgeExamViolation() {
-        const modal = document.getElementById("exam-violation-modal");
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-        tryEnterFullscreen();
+        const vModal = document.getElementById("exam-violation-modal");
+        if (vModal) {
+          vModal.classList.add("hidden");
+          vModal.classList.remove("flex");
+        }
+        enterExamFullscreenSafely();
       }
 
-      function populateSumatifDropdown() {
+      document.addEventListener("keydown", (e) => {
+        if (!isExamLocked()) return;
+        const key = (e.key || "").toLowerCase();
+
+        // 1. Blokir tombol Refresh (F5 atau Ctrl+R / Cmd+R)
+        if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && key === "r")) {
+          e.preventDefault();
+          triggerExamViolation("Terdeteksi menekan tombol Refresh (F5 / Ctrl+R) saat ujian berlangsung!");
+          return;
+        }
+
+        // 2. Blokir tombol Escape (Esc)
+        if (e.key === "Escape" || e.keyCode === 27) {
+          e.preventDefault();
+          triggerExamViolation("Terdeteksi menekan tombol Escape (Esc). Dilarang keluar dari layar penuh selama ujian!");
+          return;
+        }
+
+        // 3. Blokir pintasan lain (Anti-Copy, Inspect Element, Tab Baru, dll.)
+        if (examLockConfig.fullscreenAndAntiCopy) {
+          if (
+            e.key === "F12" ||
+            e.key === "PrintScreen" ||
+            ((e.ctrlKey || e.metaKey) && ["c", "x", "v", "u", "s", "p", "a", "t", "n", "w"].includes(key))
+          ) {
+            e.preventDefault();
+            showToast("🛡️ Pintasan keyboard diblokir oleh Mode Pengawas Ujian.", "🔒");
+          }
+        }
+      });
+      
+      window.addEventListener("beforeunload", (e) => {
+        if (isExamLocked()) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+
+      document.addEventListener("fullscreenchange", () => {
+        if (isExamLocked() && examLockConfig.fullscreenAndAntiCopy && !document.fullscreenElement) {
+          triggerExamViolation("Anda keluar dari mode Layar Penuh (Fullscreen). Harap klik kembali ke lembar ujian untuk melanjutkan dalam mode layar penuh.");
+        }
+      });
+        
+      function populateSumatifPackageSelect() {
         const sel = document.getElementById("sel-sumatif-package");
         if (!sel) return;
-        sel.innerHTML = Object.entries(SUMATIF_PACKAGES_XI).map(([key, pkg]) =>
-          `<option value="${key}">${pkg.title}</option>`
+        sel.innerHTML = Object.entries(SUMATIF_PACKAGES_XII).map(([k, pkg]) =>
+          `<option value="${k}">${pkg.title}</option>`
         ).join("");
         sel.value = sumatifState.packageKey;
       }
 
-      function getSumatifQuestions(key) {
-        const customKey = `sumatif_xi_${key}`;
-        if (cachedEdits[customKey]) {
+      function getSumatifPackageData(pkgKey) {
+        const editKey = `sumatif_xii_${pkgKey}`;
+        if (cachedEdits[editKey]) {
           try {
-            const parsed = JSON.parse(cachedEdits[customKey]);
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            const parsed = JSON.parse(cachedEdits[editKey]);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return { ...SUMATIF_PACKAGES_XII[pkgKey], questions: parsed };
+            }
           } catch (e) {}
         }
-        return JSON.parse(JSON.stringify(SUMATIF_PACKAGES_XI[key].questions));
+        return JSON.parse(JSON.stringify(SUMATIF_PACKAGES_XII[pkgKey]));
       }
 
-      function selectSumatifType(key) {
-        if (isExamLocked()) return;
-        sumatifState.packageKey = key;
-        sumatifState.started = false;
-        sumatifState.submitted = false;
+      function selectSumatifType(pkgKey) {
+        if (isExamLocked() && examLockConfig.lockPortal) {
+          showToast("🔒 Tidak dapat mengganti paket soal saat ujian berlangsung!", "🚨");
+          return;
+        }
+        sumatifState.packageKey = pkgKey;
         state.sumatifEditMode = false;
-        clearInterval(sumatifState.timerId);
         updateEditButtonLabels();
         resetSumatifToIntro();
       }
 
       function resetSumatifToIntro() {
-        const ws = document.getElementById("sumatif-workspace");
-        if (!ws) return;
-        const pkg = SUMATIF_PACKAGES_XI[sumatifState.packageKey];
-        renderAttachmentsForScope(`Tes Sumatif: ${pkg.title}`, "attachments-sumatif");
-        syncExamLockdownUI();
-
-        if (state.sumatifEditMode && state.teacherMode) {
-          ws.innerHTML = `
-            <div class="space-y-4">
-              <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-pesantren-950">Editor Paket Soal TKA: ${pkg.title}</h3>
-                <button onclick="window.saveCustomSumatifJSON()" class="px-4 py-2 rounded-xl bg-pesantren-800 text-white text-xs font-extrabold">💾 Simpan Paket TKA</button>
-              </div>
-              <textarea id="sumatif-json-editor" rows="18" class="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs bg-slate-50">${JSON.stringify(getSumatifQuestions(sumatifState.packageKey), null, 2)}</textarea>
-            </div>
-          `;
-          return;
-        }
-
-        ws.innerHTML = `
-          <div class="max-w-2xl mx-auto text-center py-8 space-y-5">
-            <div class="w-20 h-20 mx-auto rounded-3xl bg-pesantren-900 text-islamicgold-400 flex items-center justify-center text-4xl font-extrabold shadow-xl">🎓</div>
-            <div class="space-y-2">
-              <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Standar Tes Kemampuan Akademik (TKA) — Kelas XI</span>
-              <h3 class="text-xl sm:text-2xl font-extrabold text-pesantren-950">${pkg.title}</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Paket ujian terdiri dari <strong>10 soal HOTS teracak</strong> (PG Tunggal, PGK Benar/Salah, MCMA, dan Menjodohkan) dengan batas waktu <strong>30 menit</strong> dan <strong>Mode Pengawas Ujian Ketat</strong>.
-              </p>
-            </div>
-            <button onclick="window.startSumatifSession()" class="px-8 py-3.5 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-sm font-extrabold shadow-xl">
-              🚀 Mulai Mengerjakan Tes Sumatif Sekarang
-            </button>
-          </div>
-        `;
+        clearInterval(sumatifState.timerId);
+        sumatifState.started = false;
+        sumatifState.submitted = false;
+        sumatifState.violations = 0;
+        releaseExamLockdown();
+        renderSumatifWorkspace();
       }
 
       function toggleSumatifEditMode() {
-        if (isExamLocked()) return;
         state.sumatifEditMode = !state.sumatifEditMode;
         updateEditButtonLabels();
-        resetSumatifToIntro();
+        renderSumatifWorkspace();
       }
 
       async function saveCustomSumatifJSON() {
@@ -4819,8 +4955,8 @@ function getQuizQuestionsForMeeting(meetingId) {
         if (!ta) return;
         try {
           const parsed = JSON.parse(ta.value);
-          if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format harus array JSON soal.");
-          const key = `sumatif_xi_${sumatifState.packageKey}`;
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format harus array JSON 10 soal.");
+          const key = `sumatif_xii_${sumatifState.packageKey}`;
           cachedEdits[key] = JSON.stringify(parsed);
           await dbPut("edits", { key, value: cachedEdits[key] });
           state.sumatifEditMode = false;
@@ -4832,57 +4968,136 @@ function getQuizQuestionsForMeeting(meetingId) {
         }
       }
 
-      function startSumatifSession() {
-        const raw = getSumatifQuestions(sumatifState.packageKey);
-        clearInterval(sumatifState.timerId);
-        sumatifState.questions = shuffleArray(raw).map(cloneAndShuffleQuestion);
-        sumatifState.userAnswers = {};
-        sumatifState.started = true;
-        sumatifState.submitted = false;
-        sumatifState.secondsLeft = 30 * 60;
-        sumatifState.violations = 0;
-        sumatifState.lastViolationAt = 0;
+      // Fungsi untuk menyamakan format nama (huruf kecil & rapikan spasi)
+function normalizeName(name) {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
 
-        tryEnterFullscreen();
-        sumatifState.timerId = setInterval(() => {
-          sumatifState.secondsLeft--;
-          const el = document.getElementById("tka-timer-display");
-          if (el) {
-            const mm = String(Math.floor(Math.max(0, sumatifState.secondsLeft) / 60)).padStart(2, "0");
-            const ss = String(Math.max(0, sumatifState.secondsLeft) % 60).padStart(2, "0");
-            el.textContent = `${mm}:${ss}`;
-          }
-          if (sumatifState.secondsLeft <= 0) {
-            clearInterval(sumatifState.timerId);
-            submitSumatifAnswers(true, "Waktu 30 menit habis");
-          }
-        }, 1000);
-saveExamLockSession();
-        syncExamLockdownUI();
-        renderSumatifWorkspace();
-        showToast("🛡️ Mode Pengawas Ujian Ketat AKTIF! Dilarang berpindah tab.", "🔒");
-      }
+async function startSumatifSession() {
+  const nameInput = document.getElementById("tka-student-name");
+  const rawName = (nameInput && nameInput.value.trim()) || "";
+
+  if (!rawName) {
+    showToast("Harap masukkan Nama Lengkap Peserta!", "⚠️");
+    if (nameInput) nameInput.focus();
+    return;
+  }
+
+  const pkg = getSumatifPackageData(sumatifState.packageKey);
+  const urlScript = "https://script.google.com/macros/s/AKfycbwUAvSS8nfkYkIqIvjnljWMVQnhJfE4lUo155VLesu_8h_vv9H7EU4SxFODoYSo0VjUWw/exec";
+
+  // --- TAMBAHKAN BLOK INI ---
+  clearInterval(sumatifState.timerId);
+  sumatifState.started = true;
+  sumatifState.submitted = false;
+  sumatifState.questions = shuffleArray(pkg.questions).map(cloneAndShuffleQuestion);
+  sumatifState.userAnswers = {};
+  sumatifState.secondsLeft = 30 * 60;
+  sumatifState.violations = 0;
+  sumatifState.lastViolationAt = 0;
+  // --------------------------
+
+  syncExamLockdownUI();
+  enterExamFullscreenSafely();
+
+  sumatifState.timerId = setInterval(() => {
+    sumatifState.secondsLeft--;
+    const timerEl = document.getElementById("sumatif-timer-badge");
+    if (timerEl) {
+      const mm = String(Math.floor(Math.max(0, sumatifState.secondsLeft) / 60)).padStart(2, "0");
+      const ss = String(Math.max(0, sumatifState.secondsLeft) % 60).padStart(2, "0");
+      timerEl.textContent = `⏱️ Sisa Waktu: ${mm}:${ss}`;
+    }
+    if (sumatifState.secondsLeft <= 0) {
+      clearInterval(sumatifState.timerId);
+      submitSumatifAnswers(true, "Waktu Ujian 30:00 Habis (Auto-Submit)");
+    }
+  }, 1000);
+
+  renderSumatifWorkspace();
+  showToast("🛡️ Ujian TKA dimulai! Akun terverifikasi.", "🚀");
+}
 
       function renderSumatifWorkspace() {
         const ws = document.getElementById("sumatif-workspace");
         if (!ws) return;
-        const pkg = SUMATIF_PACKAGES_XI[sumatifState.packageKey];
+        const pkg = getSumatifPackageData(sumatifState.packageKey);
+        renderAttachmentsForScope(`Tes Sumatif: ${pkg.title}`, "attachments-sumatif");
+
+        if (state.sumatifEditMode && state.teacherMode) {
+          const rawJson = JSON.stringify(pkg.questions, null, 2);
+          ws.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-pesantren-950">Editor Paket Soal Tes Sumatif TKA — ${pkg.title}</h3>
+                <button onclick="window.saveCustomSumatifJSON()" class="px-4 py-2 rounded-xl bg-pesantren-800 text-white text-xs font-extrabold">💾 Simpan Paket TKA</button>
+              </div>
+              <textarea id="sumatif-json-editor" rows="18" class="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs bg-slate-50">${rawJson}</textarea>
+            </div>
+          `;
+          return;
+        }
+
+        if (!sumatifState.started && !sumatifState.submitted) {
+          ws.innerHTML = `
+            <div class="text-center max-w-2xl mx-auto py-6 space-y-4">
+              <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Simulasi Asesmen Sumatif & TKA Kelas XII</span>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-pesantren-950">${pkg.title}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Paket ujian ini memuat <strong>10 soal HOTS berstandar Tes Kemampuan Akademik (TKA)</strong> dengan waktu pengerjaan <strong>30 menit</strong>. Urutan soal dan pilihan jawaban diacak otomatis setiap sesi.
+              </p>
+              <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-pesantren-900 text-left space-y-1">
+                <p class="font-extrabold">🛡️ Tata Tertib Mode Pengawas Ujian Ketat:</p>
+                <p>• Selama ujian berlangsung, fitur perpindahan tab portal (Bahan Ajar, Kuis, Rekap, Mode Guru) terkunci otomatis.</p>
+                <p>• <strong>Dilarang keras</strong> berpindah tab browser, menekan tombol <strong>Esc</strong>, keluar dari layar penuh, atau me-<strong>refresh (F5 / Ctrl+R)</strong> halaman.</p>
+                <p>• Setiap tindakan di atas akan tercatat sebagai pelanggaran (batas toleransi: <strong>${examLockConfig.maxViolations} kali</strong> sebelum jawaban dikumpulkan otomatis).</p>
+              </div>
+              <div class="grid grid-cols-3 gap-3 text-center pt-2">
+                <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+                  <div class="text-lg font-extrabold text-pesantren-900">10 Soal</div>
+                  <div class="text-[11px] text-slate-500">HOTS & Multi-Tipe</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+                  <div class="text-lg font-extrabold text-pesantren-900">30 Menit</div>
+                  <div class="text-[11px] text-slate-500">Timer Hitung Mundur</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+                  <div class="text-lg font-extrabold text-emerald-700">PDF A4</div>
+                  <div class="text-[11px] text-slate-500">Hasil & Pembahasan</div>
+                </div>
+              </div>
+              <div class="pt-3">
+                <button onclick="window.startSumatifSession()" class="px-7 py-3.5 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-xl">
+                  🚀 Mulai Kerjakan Tes Sumatif TKA Sekarang
+                </button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
         const mm = String(Math.floor(Math.max(0, sumatifState.secondsLeft) / 60)).padStart(2, "0");
         const ss = String(Math.max(0, sumatifState.secondsLeft) % 60).padStart(2, "0");
 
-        let scoreBanner = "";
+        let resultBanner = "";
         if (sumatifState.submitted && lastSumatifResultSnapshot) {
           const snap = lastSumatifResultSnapshot;
-          scoreBanner = `
-            <div class="mb-6 p-5 rounded-3xl bg-gradient-to-r from-pesantren-950 to-pesantren-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+          resultBanner = `
+            <div class="mb-6 p-5 rounded-3xl bg-gradient-to-r from-pesantren-950 to-pesantren-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
               <div>
-                <span class="px-3 py-0.5 rounded-full text-[11px] font-extrabold ${snap.score >= 75 ? "bg-emerald-600" : "bg-amber-600"}">${snap.score >= 75 ? "TUNTAS TKA (≥ 75)" : "BELUM TUNTAS (< 75)"}</span>
-                <h4 class="text-2xl font-extrabold mt-1">Skor Akhir TKA: ${snap.score} / 100</h4>
-                <p class="text-xs text-sky-200 mt-0.5">${snap.studentName} (${snap.studentClass}) — ${snap.title}</p>
+                <span class="px-3 py-0.5 rounded-full text-[11px] font-extrabold ${snap.score >= 85 ? "bg-emerald-600" : "bg-amber-600"}">
+                  ${snap.score >= 85 ? "LULUS STANDAR TKA (≥ 85)" : "PERLU REMEDIAL (< 85)"}
+                </span>
+                <h4 class="text-xl sm:text-2xl font-extrabold mt-1">Skor Tes Sumatif TKA: ${snap.score} / 100</h4>
+                <p class="text-xs text-sky-200 mt-0.5">Peserta: <strong>${snap.studentName}</strong> (${snap.studentClass}) • ${snap.lockdownStatus || "Selesai Normal"}</p>
               </div>
               <div class="flex flex-wrap gap-2">
-                <button onclick="window.exportLastSumatifResultPDF()" class="px-4 py-2.5 rounded-xl bg-islamicgold-400 hover:bg-amber-400 text-pesantren-950 text-xs font-extrabold shadow">📥 Unduh Hasil PDF A4</button>
-                <button onclick="window.resetSumatifToIntro()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">↺ Pilih Paket Lain</button>
+                <button onclick="window.exportLastSumatifResultPDF()" class="px-4 py-2.5 rounded-xl bg-islamicgold-400 hover:bg-amber-400 text-pesantren-950 text-xs font-extrabold shadow">
+                  📥 Unduh Laporan & Pembahasan PDF A4
+                </button>
+                <button onclick="window.startSumatifSession()" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold">
+                  🔄 Ulangi Simulasi
+                </button>
               </div>
             </div>
           `;
@@ -4892,66 +5107,91 @@ saveExamLockSession();
           renderQuestionCardHTML(q, idx, "sumatif", sumatifState.userAnswers[idx], sumatifState.submitted)
         ).join("");
 
+        const submitArea = !sumatifState.submitted ? `
+          <div class="mt-6 pt-5 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">Periksa seluruh 10 nomor soal sebelum menekan tombol selesai.</span>
+            <button onclick="window.submitSumatifAnswers(false)" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-lg">
+              ✅ Selesai & Kumpulkan Jawaban TKA
+            </button>
+          </div>
+        ` : "";
+
         ws.innerHTML = `
-          <div class="sticky top-2 z-20 mb-5 p-3.5 rounded-2xl bg-pesantren-900 text-white shadow-lg flex flex-wrap items-center justify-between gap-3">
+          <div class="mb-5 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] text-sky-200 font-bold uppercase">${pkg.title}</span>
-              <div class="text-xs font-extrabold">${sumatifState.questions.length} Soal Standar TKA</div>
+              <span class="text-xs font-extrabold text-amber-700">Asesmen Sumatif Standar TKA Kelas XII</span>
+              <h3 class="text-base sm:text-lg font-extrabold text-pesantren-950">${pkg.title}</h3>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div id="tka-violation-badge" class="px-3 py-1 rounded-xl ${sumatifState.violations > 0 ? "bg-rose-600 text-white animate-pulse" : "bg-emerald-500/25 text-emerald-200 border border-emerald-400/40"} text-xs font-extrabold">
-                ${sumatifState.violations > 0 ? `🚨 Pelanggaran: ${sumatifState.violations} / ${examLockConfig.maxViolations}` : `🛡️ Pengawas Aktif (0/${examLockConfig.maxViolations})`}
-              </div>
-              <div class="px-4 py-1.5 rounded-xl bg-white/10 border border-islamicgold-400/50 text-islamicgold-400 font-mono text-base font-extrabold">
-                ⏱ <span id="tka-timer-display">${mm}:${ss}</span>
-              </div>
+              ${!sumatifState.submitted && examLockConfig.detectTabSwitch ? `
+                <span id="live-violation-badge" class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold">
+                  Pelanggaran: ${sumatifState.violations}/${examLockConfig.maxViolations}
+                </span>
+              ` : ""}
+              <span id="sumatif-timer-badge" class="px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-mono text-xs font-extrabold">
+                ${sumatifState.submitted ? "✓ Ujian Selesai" : `⏱️ Sisa Waktu: ${mm}:${ss}`}
+              </span>
             </div>
           </div>
-          ${scoreBanner}
-          <div class="space-y-4">${cards}</div>
-          ${!sumatifState.submitted ? `
-            <div class="mt-6 pt-5 border-t border-slate-200 flex justify-end">
-              <button onclick="window.submitSumatifAnswers(false)" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-pesantren-800 hover:bg-pesantren-900 text-white text-xs sm:text-sm font-extrabold shadow-xl">
-                ✅ Selesaikan & Kumpulkan Tes Sumatif
-              </button>
-            </div>
-          ` : ""}
+          ${resultBanner}
+          <div class="space-y-4 ${!sumatifState.submitted && examLockConfig.fullscreenAndAntiCopy ? "select-none" : ""}">${cards}</div>
+          ${submitArea}
         `;
         renderMathSafely(ws);
       }
 
-      async function submitSumatifAnswers(autoTriggered = false, autoReason = "") {
+      async function submitSumatifAnswers(isAuto = false, autoReason = "") {
         clearInterval(sumatifState.timerId);
-        const modalV = document.getElementById("exam-violation-modal");
-        if (modalV) { modalV.classList.add("hidden"); modalV.classList.remove("flex"); }
-
-        const studentName = (document.getElementById("tka-student-name")?.value.trim()) || "Santri Kelas XI";
-        const studentClass = (document.getElementById("tka-student-class")?.value) || "XI A1";
-        const pkg = SUMATIF_PACKAGES_XI[sumatifState.packageKey];
+        const nameInput = document.getElementById("tka-student-name");
+        const classInput = document.getElementById("tka-student-class");
+        const accountInput = document.getElementById("tka-student-account");
+        const studentAccount = (accountInput && accountInput.value.trim()) || "Tanpa Akun";
+        const studentName = (nameInput && nameInput.value.trim()) || "Santri Kelas XII";
+        const studentClass = (classInput && classInput.value) || "XII-A";
+        const pkg = getSumatifPackageData(sumatifState.packageKey);
 
         let totalPts = 0;
         const details = sumatifState.questions.map((q, idx) => {
-          const frac = computeQuestionScoreFraction(q, sumatifState.userAnswers[idx]);
+          const userAns = sumatifState.userAnswers[idx];
+          const frac = computeQuestionScoreFraction(q, userAns);
           totalPts += frac;
-          return { no: idx + 1, type: q.type, stem: q.stem, earned: Math.round(frac * 100), explanation: q.explanation };
+          return {
+            no: idx + 1,
+            type: q.type || "pg",
+            stem: q.stem,
+            options: q.options ? [...q.options] : [],
+            statements: q.statements ? [...q.statements] : [],
+            pairs: q.pairs ? q.pairs.map(p => ({ ...p })) : [],
+            answer: q.answer,
+            answers: q.answers ? [...q.answers] : [],
+            userAnswer: userAns !== undefined ? JSON.parse(JSON.stringify(userAns)) : null,
+            earned: Math.round(frac * 100),
+            explanation: q.explanation
+          };
         });
-
         const finalScore = Math.round((totalPts / sumatifState.questions.length) * 100);
+        sumatifState.started = false;
         sumatifState.submitted = true;
-        localStorage.removeItem(EXAM_STORAGE_KEY);
-        tryExitFullscreen();
-        syncExamLockdownUI();
 
-        const record = {
-          date: new Date().toLocaleString("id-ID"),
-          studentName, studentClass,
-          category: "Tes Sumatif TKA",
-          title: pkg.title,
-          score: finalScore,
-          violations: sumatifState.violations,
-          integrityNote: autoTriggered && autoReason ? autoReason : (sumatifState.violations > 0 ? `Terdeteksi ${sumatifState.violations}x pindah tab` : "Bersih (0 pelanggaran)"),
-          details
-        };
+        // Lepaskan penguncian fitur portal & layar penuh secara otomatis
+        releaseExamLockdown();
+
+        const lockdownStatus = isAuto
+          ? (autoReason || "Dikumpulkan Otomatis oleh Pengawas Ujian")
+          : `Selesai Normal (Pelanggaran Pindah Tab: ${sumatifState.violations}/${examLockConfig.maxViolations})`;
+
+const record = {
+  date: new Date().toLocaleString("id-ID"),
+  studentAccount,
+  studentName,
+  studentClass,
+  category: "Tes Sumatif TKA",
+  title: pkg.title,
+  score: finalScore,
+  lockdownStatus,
+  details
+};       
+        
         const newId = await dbPut("scores", record);
         record.id = newId;
         cachedScores.push(record);
@@ -5170,6 +5410,25 @@ saveExamLockSession();
       let currentPrintFilename = "Dokumen_Matematika_Kelas_XI";
       let currentPrintRawHTML = "";
 
+function cleanCloneForExport(sourceHtml) {
+        const wrapper = document.createElement("div");
+        wrapper.innerHTML = sourceHtml;
+        wrapper.querySelectorAll(".no-print, button").forEach(el => el.remove());
+        wrapper.querySelectorAll("input, textarea, select").forEach(el => {
+          const span = document.createElement("div");
+          span.style.border = "1px solid #94a3b8";
+          span.style.borderRadius = "6px";
+          span.style.padding = "6px 8px";
+          span.style.minHeight = el.tagName === "TEXTAREA" ? "64px" : "24px";
+          span.style.background = "#f8fafc";
+          span.style.fontSize = "11px";
+          span.style.whiteSpace = "pre-wrap";
+          span.textContent = el.value || "(Belum diisi)";
+          el.replaceWith(span);
+        });
+        return wrapper.innerHTML;
+      }
+      
       function openPrintModalWithHTML(title, rawHtml, filename) {
         currentPrintFilename = filename || "Dokumen_Matematika_Kelas_XI";
         currentPrintRawHTML = rawHtml;
@@ -5188,6 +5447,13 @@ saveExamLockSession();
         modal.classList.remove("flex");
       }
 
+      function executeDirectPrintA4() {
+        const root = document.getElementById("print-area-root");
+        root.innerHTML = currentPreviewHTML;
+        renderMathSafely(root);
+        setTimeout(() => window.print(), 250);
+      }
+
       function closePdfRenderOverlay() {
         const overlay = document.getElementById("pdf-render-overlay");
         if (overlay) overlay.classList.add("hidden");
@@ -5203,274 +5469,332 @@ saveExamLockSession();
         }
       }
 
-      function executeDirectPrintA4() {
-        const printRoot = document.getElementById("print-area-root");
-        printRoot.innerHTML = currentPrintRawHTML;
-        renderMathSafely(printRoot);
-        setTimeout(() => window.print(), 250);
-      }
-
-      function generateAndDownloadA4PDF(rawHtml, filename) {
-        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
+      async function generateA4PdfViaVisibleOverlay(htmlContent, filename) {
         const overlay = document.getElementById("pdf-render-overlay");
         const sheet = document.getElementById("pdf-visible-sheet");
         const statusEl = document.getElementById("pdf-overlay-status");
         if (!overlay || !sheet) return;
 
-        currentPrintRawHTML = rawHtml;
-        currentPrintFilename = safeName;
-        sheet.innerHTML = rawHtml;
+        sheet.innerHTML = cleanCloneForExport(htmlContent);
         overlay.classList.remove("hidden");
-        statusEl.textContent = "Merender Rumus KaTeX & Tata Letak A4...";
+        if (statusEl) statusEl.textContent = "Merender Rumus KaTeX & Tata Letak A4...";
         renderMathSafely(sheet);
 
-        setTimeout(async () => {
-          try {
-            if (typeof html2pdf !== "function") throw new Error("Library html2pdf belum termuat.");
-            statusEl.textContent = "Membuat File PDF A4...";
-            await html2pdf().set({
-              margin: [8, 8, 8, 8],
-              filename: `${safeName}.pdf`,
-              image: { type: "jpeg", quality: 0.96 },
-              html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-              jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
-            }).from(sheet).save();
-            showToast(`File "${safeName}.pdf" berhasil diunduh!`, "📥");
-            setTimeout(() => closePdfRenderOverlay(), 800);
-          } catch (err) {
-            statusEl.textContent = "Gunakan tombol Cetak / Simpan PDF via Browser.";
-          }
-        }, 450);
-      }
+        await new Promise(r => setTimeout(r, 450));
 
-      // Helper: Ubah Kop Surat & Tanda Tangan menjadi Tabel agar rapi di MS Word & Google Docs
-      function formatKopDanTtdUntukWord(containerEl) {
-        const kop = containerEl.querySelector(".border-b-4");
-        if (kop) {
-          kop.outerHTML = `
-            <table style="width:100%; border-collapse:collapse; border:none; border-bottom:3px double #0b2952; margin-bottom:16px;">
-              <tr>
-                <td style="width:14%; border:none; text-align:center; vertical-align:middle; padding:6px;">
-                  <div style="background:#0b2952; color:#e5c14b; font-weight:bold; font-size:18pt; padding:8px; border:1px solid #e5c14b;">∑</div>
-                  <div style="font-size:7pt; font-weight:bold; color:#0b2952; margin-top:2px;">KELAS XI</div>
-                </td>
-                <td style="width:70%; border:none; text-align:center; vertical-align:middle; padding:6px;">
-                  <p style="margin:0; font-size:9pt; font-weight:bold; color:#103b75; text-transform:uppercase;">Pondok Pesantren Darul Aman Gombara</p>
-                  <h2 style="margin:2px 0; font-size:14pt; font-weight:bold; color:#071b36; text-transform:uppercase;">SMAS Buq'atun Mubarakah Makassar</h2>
-                  <p style="margin:0; font-size:9pt; color:#475569;">Perangkat Pembelajaran Kurikulum Merdeka • Mata Pelajaran Matematika Kelas XI (Fase F)</p>
-                </td>
-                <td style="width:16%; border:none; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155; padding:6px;">
-                  <strong>Tahun Ajaran</strong><br>2026 / 2027<br><strong>Kelas XI</strong>
-                </td>
-              </tr>
-            </table>
-          `;
+        if (typeof html2pdf !== "function") {
+          if (statusEl) statusEl.textContent = "Pustaka PDF tidak tersedia, membuka dialog cetak browser...";
+          setTimeout(() => fallbackBrowserPrintFromPdfOverlay(), 400);
+          return;
         }
 
-        const sig = containerEl.querySelector(".mt-8.pt-4.border-t");
-        if (sig) {
-          sig.outerHTML = `
-            <table style="width:100%; border-collapse:collapse; border:none; margin-top:24px;">
-              <tr>
-                <td style="width:50%; border:none; text-align:left; vertical-align:top; font-size:10pt; padding-top:12px;">
-                  Mengetahui,<br>
-                  <strong>Kepala SMAS Buq'atun Mubarakah</strong>
-                  <br><br><br><br>
-                  <strong style="text-decoration:underline; color:#071b36;">Drs. Mashuri, M.Pd.</strong><br>
-                  <span style="font-size:9pt; color:#475569;">NIP. 196701311997021002</span>
-                </td>
-                <td style="width:50%; border:none; text-align:right; vertical-align:top; font-size:10pt; padding-top:12px;">
-                  Makassar, ..............2026<br>
-                  <strong>Guru Matematika</strong>
-                  <br><br><br><br>
-                  <strong style="text-decoration:underline; color:#071b36;">Asbar, S.Pd., Gr.</strong><br>
-                  <span style="font-size:9pt; color:#475569;">NUPTK. 8156769670130103</span>
-                </td>
-              </tr>
-            </table>
-          `;
-        }
-      }
-
-      // 1. UNDUH WORD (.docx) — Header & Footer rapi menggunakan tabel
-      function generateAndDownloadDOCX(rawHtml, filename) {
-        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const wrapper = document.createElement("div");
-        wrapper.innerHTML = rawHtml;
-        wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
-
-        formatKopDanTtdUntukWord(wrapper);
-
-        const fullDocHtml = `
-          <!DOCTYPE html>
-          <html><head><meta charset="utf-8" /><style>
-            body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.45; }
-            table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-            th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
-            td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
-            h2, h3, h4 { color: #0b2952; }
-          </style></head><body>${wrapper.innerHTML}</body></html>
-        `;
-
-        if (window.htmlDocx && typeof window.htmlDocx.asBlob === "function") {
-          const blob = window.htmlDocx.asBlob(fullDocHtml);
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `${safeName}.docx`;
-          a.click();
-          URL.revokeObjectURL(url);
-          showToast(`File "${safeName}.docx" berhasil diunduh (untuk Microsoft Word)!`, "📝");
-        }
-      }
-
-      // 2. UNDUH GOOGLE DOCS (.doc) — Bebas kotak kosong, rumus dikonversi ke teks bersih + Unicode
-      function generateAndDownloadGoogleDocs(rawHtml, filename) {
-        const safeName = (filename || "Dokumen_Matematika_Kelas_XI").replace(/[^a-zA-Z0-9_-]/g, "_");
-        const wrapper = document.createElement("div");
-        wrapper.innerHTML = rawHtml;
-        wrapper.querySelectorAll(".no-print").forEach(el => el.remove());
-
-        // Ambil teks LaTeX asli dari <annotation encoding="application/x-tex"> sebelum dihapus KaTeX
-        wrapper.querySelectorAll(".katex-display, .katex").forEach(node => {
-          if (node.classList.contains("katex") && node.closest(".katex-display")) return;
-          const isDisplay = node.classList.contains("katex-display");
-          const ann = node.querySelector('annotation[encoding="application/x-tex"]');
-          let tex = ann ? ann.textContent.trim() : node.textContent.trim();
-
-         // Fungsi bantu ubah teks pangkat (^) dan indeks (_) ke karakter Unicode
-          const superMap = {
-            '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹',
-            '+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾','n':'ⁿ','x':'ˣ','i':'ⁱ','y':'ʸ'
+        try {
+          if (statusEl) statusEl.textContent = "Mengonversi & Mengunduh File PDF A4...";
+          const opt = {
+            margin: [10, 10, 10, 10],
+            filename,
+            image: { type: "jpeg", quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0 },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["avoid-all", "css", "legacy"] }
           };
-          const subMap = {
-            '0':'₀','1':'₁','2':'₂','3':'₃','4':'₄','5':'₅','6':'₆','7':'₇','8':'₈','9':'₉',
-            '+':'₊','-':'₋','=':'₌','(':'₍',')':'₎','a':'ₐ','e':'ₑ','i':'ᵢ','j':'ⱼ','k':'ₖ','n':'ₙ','x':'ₓ'
-          };
-          const toSup = (s) => s.split('').map(c => superMap[c] || c).join('');
-          const toSub = (s) => s.split('').map(c => subMap[c] || c).join('');
-
-          // 1. Bersihkan \text{} dan \mathrm{} terlebih dahulu
-          tex = tex.replace(/\\(?:text|mathrm|mathbf)\{([^{}]+)\}/g, "$1");
-
-          // 2. Jalankan berulang (loop) agar \sqrt dan \frac yang bersarang ikut terkonversi
-          for (let i = 0; i < 4; i++) {
-            tex = tex.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
-            tex = tex.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
-          }
-
-          // 3. Konversi pangkat (^{...} dan ^a) serta indeks (_{...} dan _a)
-          tex = tex
-            .replace(/\^\{([^{}]+)\}/g, (_, g) => {
-              const converted = toSup(g);
-              return converted === g ? `^(${g})` : converted;
-            })
-            .replace(/\^([0-9+\-nxyi])/g, (_, g) => superMap[g] || `^${g}`)
-            .replace(/_\{([^{}]+)\}/g, (_, g) => {
-              const converted = toSub(g);
-              return converted === g ? `_${g}` : converted;
-            })
-            .replace(/_([0-9aeijknx])/g, (_, g) => subMap[g] || `_${g}`);
-
-          // 4. Konversi simbol LaTeX umum ke Unicode
-          tex = tex
-            .replace(/\\circ/g, "∘")
-            .replace(/\\cdot/g, "·")
-            .replace(/\\times/g, "×")
-            .replace(/\\div/g, "÷")
-            .replace(/\\pm/g, "±")
-            .replace(/\\neq/g, "≠")
-            .replace(/\\ge|\\geq/g, "≥")
-            .replace(/\\le|\\leq/g, "≤")
-            .replace(/\\approx/g, "≈")
-            .replace(/\\in/g, "∈")
-            .replace(/\\emptyset/g, "∅")
-            .replace(/\\cap/g, "∩")
-            .replace(/\\cup/g, "∪")
-            .replace(/\\to/g, "→")
-            .replace(/\\Rightarrow|\\implies/g, "⇒")
-            .replace(/\\iff/g, "⇔")
-            .replace(/\\sum/g, "∑")
-            .replace(/\\bar\{x\}/g, "x̄")
-            .replace(/\\hat\{y\}/g, "ŷ")
-            .replace(/\\mathbb\{R\}/g, "ℝ")
-            .replace(/\\left|\\right/g, "")
-            .replace(/\\quad|\\;|\\,|\\!/g, " ")
-            .replace(/\\\{/g, "{").replace(/\\\}/g, "}")
-            .replace(/\\([a-zA-Z]+)/g, "$1"); // Hapus sisa backslash jika ada
-          
-          const span = document.createElement(isDisplay ? "p" : "span");
-          span.innerHTML = tex;
-          if (isDisplay) {
-            span.style.textAlign = "center";
-            span.style.fontWeight = "bold";
-            span.style.fontFamily = "Cambria Math, Georgia, serif";
-            span.style.backgroundColor = "#f3f8ff";
-            span.style.padding = "6px 10px";
-            span.style.border = "1px solid #cbd5e1";
-            span.style.margin = "8px 0";
-          } else {
-            span.style.fontFamily = "Cambria Math, Georgia, serif";
-            span.style.fontStyle = "italic";
-          }
-          node.parentNode.replaceChild(span, node);
-        });
-
-        formatKopDanTtdUntukWord(wrapper);
-
-        const fullDocHtml = `
-          <html xmlns:o="urn:schemas-microsoft-com:office:office"
-                xmlns:w="urn:schemas-microsoft-com:office:word"
-                xmlns="http://www.w3.org/TR/REC-html40">
-          <head>
-            <meta charset="utf-8" />
-            <style>
-              body { font-family: Arial, sans-serif; font-size: 10.5pt; color: #0f172a; line-height: 1.5; }
-              table { border-collapse: collapse; width: 100%; margin: 8px 0; }
-              th { background-color: #0b2952; color: #ffffff; border: 1px solid #334155; padding: 6px; font-size: 9.5pt; }
-              td { border: 1px solid #64748b; padding: 6px; font-size: 9.5pt; }
-              h2, h3, h4 { color: #0b2952; }
-            </style>
-          </head>
-          <body>${wrapper.innerHTML}</body>
-          </html>
-        `;
-
-        const blob = new Blob(["\ufeff", fullDocHtml], { type: "application/msword" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${safeName}_GoogleDocs.doc`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast(`File "${safeName}_GoogleDocs.doc" siap diunggah ke Google Docs!`, "📄");
+          await html2pdf().set(opt).from(sheet).save();
+          showToast(`File "${filename}" berhasil diunduh!`, "📥");
+          setTimeout(() => closePdfRenderOverlay(), 600);
+        } catch (err) {
+          console.error("PDF generation fallback:", err);
+          if (statusEl) statusEl.textContent = "Gunakan tombol Cetak / Simpan PDF via Browser di kanan atas.";
+        }
       }
-      
-function exportCurrentDocGoogleDocs() {
-  const container = document.getElementById("perangkat-doc-container");
-  if (!container) return;
-  generateAndDownloadGoogleDocs(container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
+
+      function downloadFromPreviewA4PDF() {
+        closePrintModal();
+        generateA4PdfViaVisibleOverlay(currentPreviewHTML, currentPreviewFilename);
+      }
+
+function syncLkpdInputsToClone(sourceEl, cloneEl) {
+  const srcInputs = sourceEl.querySelectorAll('input[type="text"]');
+  const cloneInputs = cloneEl.querySelectorAll('input[type="text"]');
+  srcInputs.forEach((src, i) => {
+    const val = src.value || '\u00A0';
+    const box = document.createElement('div');
+    box.style.cssText = 'border:1px solid #cbd5e1; background:#ffffff; padding:6px 10px; border-radius:4px; font-weight:600; min-height:20px; color:#0f172a;';
+    box.textContent = val;
+    cloneInputs[i].replaceWith(box);
+  });
+
+  const srcAreas = sourceEl.querySelectorAll('textarea');
+  const cloneAreas = cloneEl.querySelectorAll('textarea');
+  srcAreas.forEach((src, i) => {
+    const val = src.value || '\u00A0';
+    const box = document.createElement('div');
+    box.style.cssText = 'border:1px solid #cbd5e1; background:#ffffff; padding:8px 10px; border-radius:6px; min-height:60px; white-space:pre-wrap; word-break:break-word; color:#0f172a;';
+    box.textContent = val;
+    cloneAreas[i].replaceWith(box);
+  });
+
+  const srcChecks = sourceEl.querySelectorAll('input[type="checkbox"]');
+  const cloneChecks = cloneEl.querySelectorAll('input[type="checkbox"]');
+  srcChecks.forEach((src, i) => {
+    const mark = document.createElement('span');
+    mark.style.cssText = 'display:inline-block; width:14px; font-weight:bold; margin-right:6px;';
+    mark.textContent = src.checked ? '☑' : '☐';
+    cloneChecks[i].replaceWith(mark);
+  });
 }
-
-      function downloadFromPreviewA4PDF() { closePrintModal(); generateAndDownloadA4PDF(currentPrintRawHTML, currentPrintFilename); }
-      function downloadFromPreviewDOCX() { generateAndDownloadDOCX(currentPrintRawHTML, currentPrintFilename); }
-
+      
       function exportCurrentDocPDF() {
         const container = document.getElementById("perangkat-doc-container");
         if (!container) return;
-        generateAndDownloadA4PDF(container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
+        const fname = state.docSubTab === "promes"
+          ? `Promes_Matematika_XI_${state.semester}.pdf`
+          : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.pdf`;
+        generateA4PdfViaVisibleOverlay(container.innerHTML, fname);
       }
-      
-      function exportCurrentDocDOCX() {
-        const container = document.getElementById("perangkat-doc-container");
-        if (!container) return;
-        generateAndDownloadDOCX(container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
-      }
-      
+
       function printCurrentDocA4() {
         const container = document.getElementById("perangkat-doc-container");
         if (!container) return;
-        openPrintModalWithHTML(`Pratinjau Cetak A4 — Pertemuan ${state.meetingId}`, container.innerHTML, `KelasXI_${state.docSubTab}_Pertemuan_${state.meetingId}`);
+        const fname = state.docSubTab === "promes"
+          ? `Promes_Matematika_XI_${state.semester}.pdf`
+          : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.pdf`;
+        openPrintPreviewModal("Pratinjau Perangkat Pembelajaran A4 — Kelas XI", container.innerHTML, fname);
+      }
+
+function generateWordDocxFile(rawHtmlContent, filename) {
+        // 1. Bersihkan elemen interaktif (tombol, input/textarea diubah jadi teks kotak)
+        const cleanedHtml = cleanCloneForExport(rawHtmlContent);
+
+        // 2. Render rumus KaTeX agar terbaca rapi di Word
+        const tempDiv = document.createElement("div");
+        tempDiv.innerHTML = cleanedHtml;
+        renderMathSafely(tempDiv);
+
+        // Hapus elemen visual KaTeX HTML yang bertumpuk di Word, sisakan MathML/teks bersih
+        tempDiv.querySelectorAll(".katex-html").forEach(el => el.remove());
+
+        // 3. Susun struktur XML/HTML standar Microsoft Word (.doc/.docx compatible) ukuran A4
+        const wordDocument = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                xmlns:w='urn:schemas-microsoft-com:office:word'
+                xmlns='http://www.w3.org/TR/REC-html40'>
+          <head>
+            <meta charset="utf-8">
+            <title>${filename}</title>
+            <!--[if gte mso 9]>
+            <xml>
+              <w:WordDocument>
+                <w:View>Print</w:View>
+                <w:Zoom>100</w:Zoom>
+                <w:DoNotOptimizeForBrowser/>
+              </w:WordDocument>
+            </xml>
+            <![endif]-->
+            <style>
+              @page Section1 {
+                size: 210mm 297mm;
+                margin: 15mm 15mm 15mm 15mm;
+                mso-header-margin: 10mm;
+                mso-footer-margin: 10mm;
+              }
+              div.Section1 { page: Section1; }
+              body {
+                font-family: 'Calibri', 'Arial', sans-serif;
+                font-size: 11pt;
+                line-height: 1.45;
+                color: #0f172a;
+              }
+              table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 8pt;
+                margin-bottom: 10pt;
+              }
+              th, td {
+                border: 1px solid #64748b;
+                padding: 5pt 6pt;
+                font-size: 10pt;
+                vertical-align: top;
+              }
+              th {
+                background-color: #0b2952;
+                color: #ffffff;
+                font-weight: bold;
+              }
+              h2, h3, h4 {
+                color: #0b2952;
+                margin-top: 8pt;
+                margin-bottom: 4pt;
+              }
+              p {
+                margin-top: 3pt;
+                margin-bottom: 6pt;
+              }
+            </style>
+          </head>
+          <body>
+            <div class="Section1">
+              ${tempDiv.innerHTML}
+            </div>
+          </body>
+          </html>
+        `;
+
+        // 4. Buat Blob dan picu unduhan otomatis
+        const blob = new Blob(["\ufeff", wordDocument], {
+          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+
+        showToast(`Dokumen Word "${filename}" berhasil diunduh!`, "📝");
+      }
+
+     function exportCurrentDocDOCX() {
+  const container = document.getElementById("perangkat-doc-container");
+  if (!container) return;
+  const fname = state.docSubTab === "promes"
+    ? `Promes_Matematika_XI_${state.semester}.docx`
+    : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.docx`;
+  exportToRealDocx(container, fname);
+}
+
+function downloadFromPreviewDOCX() {
+  const bodyEl = document.getElementById("print-modal-body");
+  if (!bodyEl) return;
+  exportToRealDocx(bodyEl, currentPreviewFilename);
+}
+      
+     function renderReportQuestionOptionsHTML(d) {
+        if (!d.type) return "";
+
+        // 1. Pilihan Ganda Tunggal (A - E)
+        if (d.type === "pg" && Array.isArray(d.options)) {
+          const items = d.options.map((opt, idx) => {
+            const letter = String.fromCharCode(65 + idx);
+            const isCorrect = idx === d.answer;
+            const isChosen = idx === d.userAnswer;
+            let bg = "#ffffff", border = "#cbd5e1", badge = "";
+
+            if (isCorrect && isChosen) {
+              bg = "#ecfdf5"; border = "#10b981";
+              badge = `<span style="font-size:10px;font-weight:800;color:#047857;margin-left:6px;">[✓ Jawaban Anda • Benar]</span>`;
+            } else if (isCorrect) {
+              bg = "#ecfdf5"; border = "#10b981";
+              badge = `<span style="font-size:10px;font-weight:800;color:#047857;margin-left:6px;">[✓ Kunci Jawaban]</span>`;
+            } else if (isChosen) {
+              bg = "#fef2f2"; border = "#ef4444";
+              badge = `<span style="font-size:10px;font-weight:800;color:#b91c1c;margin-left:6px;">[✕ Jawaban Anda]</span>`;
+            }
+
+            return `
+              <div style="padding:5px 8px;margin-bottom:4px;border:1px solid ${border};border-radius:6px;background:${bg};font-size:11px;line-height:1.45;word-break:break-word;">
+                <strong>${letter}.</strong> ${opt} ${badge}
+              </div>
+            `;
+          }).join("");
+
+          const emptyNote = (d.userAnswer === null || d.userAnswer === undefined)
+            ? `<div style="font-size:10px;color:#b91c1c;font-weight:700;margin-bottom:4px;">Status: Tidak dijawab peserta</div>`
+            : "";
+          return `<div style="margin:6px 0 8px 0;">${emptyNote}${items}</div>`;
+        }
+
+        // 2. PGK Benar / Salah
+        if (d.type === "pgk" && Array.isArray(d.statements)) {
+          const userArr = Array.isArray(d.userAnswer) ? d.userAnswer : [];
+          const trs = d.statements.map((st, idx) => {
+            const keyText = d.answers[idx] ? "Benar" : "Salah";
+            const stuVal = userArr[idx];
+            const stuText = stuVal === true ? "Benar" : (stuVal === false ? "Salah" : "Kosong");
+            const rowBg = stuVal === d.answers[idx] ? "#ecfdf5" : "#fef2f2";
+            return `
+              <tr style="background:${rowBg};">
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;word-break:break-word;">${st}</td>
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;font-weight:700;">${stuText}</td>
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;font-weight:700;color:#047857;">${keyText}</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 8px 0;font-size:10.5px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:left;width:64%;">Pernyataan</th>
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;width:18%;">Jawaban Anda</th>
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:center;width:18%;">Kunci</th>
+                </tr>
+              </thead>
+              <tbody>${trs}</tbody>
+            </table>
+          `;
+        }
+
+        // 3. PGK Pilih > 1 Jawaban (MCMA)
+        if (d.type === "mcma" && Array.isArray(d.options)) {
+          const chosenSet = Array.isArray(d.userAnswer) ? d.userAnswer : [];
+          const items = d.options.map((opt, idx) => {
+            const isCorrect = Array.isArray(d.answers) && d.answers.includes(idx);
+            const isChosen = chosenSet.includes(idx);
+            let bg = "#ffffff", border = "#cbd5e1", badge = "";
+
+            if (isCorrect && isChosen) {
+              bg = "#ecfdf5"; border = "#10b981";
+              badge = `<span style="font-size:10px;font-weight:800;color:#047857;margin-left:6px;">[✓ Dipilih & Benar]</span>`;
+            } else if (isCorrect) {
+              bg = "#ecfdf5"; border = "#10b981";
+              badge = `<span style="font-size:10px;font-weight:800;color:#047857;margin-left:6px;">[✓ Kunci Jawaban]</span>`;
+            } else if (isChosen) {
+              bg = "#fef2f2"; border = "#ef4444";
+              badge = `<span style="font-size:10px;font-weight:800;color:#b91c1c;margin-left:6px;">[✕ Pilihan Salah]</span>`;
+            }
+
+            return `
+              <div style="padding:5px 8px;margin-bottom:4px;border:1px solid ${border};border-radius:6px;background:${bg};font-size:11px;line-height:1.45;word-break:break-word;">
+                <strong>${isChosen ? "☑" : "☐"}</strong> ${opt} ${badge}
+              </div>
+            `;
+          }).join("");
+          return `<div style="margin:6px 0 8px 0;">${items}</div>`;
+        }
+
+        // 4. Menjodohkan Pasangan
+        if (d.type === "matching" && Array.isArray(d.pairs)) {
+          const ansMap = (d.userAnswer && typeof d.userAnswer === "object") ? d.userAnswer : {};
+          const trs = d.pairs.map((p, idx) => {
+            const stuRight = ansMap[idx] || "(Belum dipilih)";
+            const rowBg = stuRight === p.right ? "#ecfdf5" : "#fef2f2";
+            return `
+              <tr style="background:${rowBg};">
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;word-break:break-word;">${idx + 1}. ${p.left}</td>
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;word-break:break-word;">${stuRight}</td>
+                <td style="padding:5px 6px;border:1px solid #cbd5e1;font-weight:700;color:#047857;word-break:break-word;">${p.right}</td>
+              </tr>
+            `;
+          }).join("");
+
+          return `
+            <table style="width:100%;table-layout:fixed;border-collapse:collapse;margin:6px 0 8px 0;font-size:10.5px;">
+              <thead>
+                <tr style="background:#f1f5f9;">
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:left;width:40%;">Premis / Soal</th>
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:left;width:30%;">Pasangan Anda</th>
+                  <th style="padding:5px 6px;border:1px solid #cbd5e1;text-align:left;width:30%;">Kunci Pasangan</th>
+                </tr>
+              </thead>
+              <tbody>${trs}</tbody>
+            </table>
+          `;
+        }
+
+        return "";
       }
 
       function buildScoreReportHTML(record) {
@@ -5490,6 +5814,7 @@ function exportCurrentDocGoogleDocs() {
                 <span style="color:${d.earned >= 100 ? "#047857" : (d.earned > 0 ? "#b45309" : "#b91c1c")};">Skor Butir: ${d.earned}%</span>
               </div>
               <div style="color:#0f172a;margin-bottom:6px;line-height:1.5;">${d.stem}</div>
+              ${renderReportQuestionOptionsHTML(d)}
               <div style="color:#1e293b;background:#f0f9ff;border:1px solid #bae6fd;padding:6px 8px;border-radius:6px;font-size:11px;line-height:1.45;">
                 <strong style="color:#0b2952;">Pembahasan:</strong> ${d.explanation}
               </div>
@@ -5503,7 +5828,7 @@ function exportCurrentDocGoogleDocs() {
             <div><strong>Nama Santri:</strong> ${record.studentName}</div>
             <div><strong>Kelas / Rombel:</strong> ${record.studentClass}</div>
             <div><strong>Waktu Selesai:</strong> ${record.date}</div>
-            <div><strong>Nilai Akhir:</strong> <span style="font-size:13px;font-weight:800;color:#0b2952;">${record.score} / 100</span> (${record.score >= 83 ? "TUNTAS (≥ 83)" : "REMEDIAL (< 83)"})</div>
+            <div><strong>Nilai Akhir:</strong> <span style="font-size:13px;font-weight:800;color:#0b2952;">${record.score} / 100</span> (${record.score >= 85 ? "TUNTAS (≥ 85)" : "REMEDIAL (< 85)"})</div>
             <div style="grid-column:1 / -1;"><strong>Paket Evaluasi:</strong> ${record.title}</div>
             ${record.lockdownStatus ? `<div style="grid-column:1 / -1;"><strong>Catatan Pengawas Ujian:</strong> ${record.lockdownStatus}</div>` : ""}
           </div>
