@@ -5562,113 +5562,84 @@ function syncLkpdInputsToClone(sourceEl, cloneEl) {
       }
 
 function generateWordDocxFile(rawHtmlContent, filename) {
-        // 1. Bersihkan elemen interaktif (tombol, input/textarea diubah jadi teks kotak)
-        const cleanedHtml = cleanCloneForExport(rawHtmlContent);
+  // 1. Bersihkan elemen interaktif (input/textarea diubah menjadi kotak teks)
+  const tempDiv = document.createElement("div");
+  tempDiv.innerHTML = cleanCloneForExport(rawHtmlContent);
 
-        // 2. Render rumus KaTeX agar terbaca rapi di Word
-        const tempDiv = document.createElement("div");
-        tempDiv.innerHTML = cleanedHtml;
-        renderMathSafely(tempDiv);
+  // 2. Pastikan rumus yang masih berupa $...$ atau $$...$$ dirender KaTeX dulu
+  renderMathSafely(tempDiv);
 
-        // Hapus elemen visual KaTeX HTML yang bertumpuk di Word, sisakan MathML/teks bersih
-        tempDiv.querySelectorAll(".katex-html").forEach(el => el.remove());
+  // 3. Ganti setiap blok .katex dengan HTML matematika yang aman untuk Word
+  tempDiv.querySelectorAll(".katex-display, .katex").forEach(el => {
+    const ann = el.querySelector('annotation[encoding="application/x-tex"]');
+    if (!ann) return;
+    const isDisplay = el.classList.contains("katex-display");
+    const htmlMath = formatMathToWordHtml(ann.textContent);
 
-        // 3. Susun struktur XML/HTML standar Microsoft Word (.doc/.docx compatible) ukuran A4
-        const wordDocument = `
-          <html xmlns:o='urn:schemas-microsoft-com:office:office'
-                xmlns:w='urn:schemas-microsoft-com:office:word'
-                xmlns='http://www.w3.org/TR/REC-html40'>
-          <head>
-            <meta charset="utf-8">
-            <title>${filename}</title>
-            <!--[if gte mso 9]>
-            <xml>
-              <w:WordDocument>
-                <w:View>Print</w:View>
-                <w:Zoom>100</w:Zoom>
-                <w:DoNotOptimizeForBrowser/>
-              </w:WordDocument>
-            </xml>
-            <![endif]-->
-            <style>
-              @page Section1 {
-                size: 210mm 297mm;
-                margin: 15mm 15mm 15mm 15mm;
-                mso-header-margin: 10mm;
-                mso-footer-margin: 10mm;
-              }
-              div.Section1 { page: Section1; }
-              body {
-                font-family: 'Calibri', 'Arial', sans-serif;
-                font-size: 11pt;
-                line-height: 1.45;
-                color: #0f172a;
-              }
-              table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 8pt;
-                margin-bottom: 10pt;
-              }
-              th, td {
-                border: 1px solid #64748b;
-                padding: 5pt 6pt;
-                font-size: 10pt;
-                vertical-align: top;
-              }
-              th {
-                background-color: #0b2952;
-                color: #ffffff;
-                font-weight: bold;
-              }
-              h2, h3, h4 {
-                color: #0b2952;
-                margin-top: 8pt;
-                margin-bottom: 4pt;
-              }
-              p {
-                margin-top: 3pt;
-                margin-bottom: 6pt;
-              }
-            </style>
-          </head>
-          <body>
-            <div class="Section1">
-              ${tempDiv.innerHTML}
-            </div>
-          </body>
-          </html>
-        `;
+    const replacement = document.createElement(isDisplay ? "div" : "span");
+    if (isDisplay) {
+      replacement.style.cssText = "text-align:center; margin:6pt 0; font-size:11.5pt;";
+    }
+    replacement.innerHTML = htmlMath;
+    el.replaceWith(replacement);
+  });
 
-        // 4. Buat Blob dan picu unduhan otomatis
-        const blob = new Blob(["\ufeff", wordDocument], {
-          type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+  // 4. Bungkus ke format dokumen Word (.doc/.docx compatible) ukuran A4
+  const wordDocument = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office'
+          xmlns:w='urn:schemas-microsoft-com:office:word'
+          xmlns='http://www.w3.org/TR/REC-html40'>
+    <head>
+      <meta charset="utf-8">
+      <title>${filename}</title>
+      <style>
+        @page Section1 {
+          size: 210mm 297mm;
+          margin: 15mm 15mm 15mm 15mm;
+        }
+        div.Section1 { page: Section1; }
+        body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; line-height: 1.45; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; margin: 8pt 0; }
+        th, td { border: 1px solid #64748b; padding: 5pt 6pt; font-size: 10pt; vertical-align: top; }
+        th { background-color: #0b2952; color: #ffffff; font-weight: bold; }
+        h2, h3, h4 { color: #0b2952; margin-top: 8pt; margin-bottom: 4pt; }
+        p { margin: 3pt 0 6pt 0; }
+      </style>
+    </head>
+    <body>
+      <div class="Section1">${tempDiv.innerHTML}</div>
+    </body>
+    </html>
+  `;
 
-        showToast(`Dokumen Word "${filename}" berhasil diunduh!`, "📝");
-      }
+  const blob = new Blob(["\ufeff", wordDocument], {
+    type: "application/msword;charset=utf-8"
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename.replace(/\.docx$/i, ".doc");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+
+  showToast(`Dokumen Word "${filename}" berhasil diunduh!`, "📝");
+}
 
      function exportCurrentDocDOCX() {
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   const fname = state.docSubTab === "promes"
-    ? `Promes_Matematika_XI_${state.semester}.docx`
-    : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.docx`;
-  exportToRealDocx(container, fname);
+    ? `Promes_Matematika_XI_${state.semester}.doc`
+    : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.doc`;
+  generateWordDocxFile(container.innerHTML, fname);
 }
 
 function downloadFromPreviewDOCX() {
   const bodyEl = document.getElementById("print-modal-body");
   if (!bodyEl) return;
-  exportToRealDocx(bodyEl, currentPreviewFilename);
+  generateWordDocxFile(bodyEl.innerHTML, currentPrintFilename || "Dokumen_Matematika_XI.doc");
 }
       
      function renderReportQuestionOptionsHTML(d) {
@@ -6115,60 +6086,90 @@ function downloadFromPreviewDOCX() {
       // FUNGSI KONVERSI KOP SURAT & RUMUS MATEMATIKA YANG VALID UNTUK WORD (.DOCX)
       // =========================================================================
      function formatMathToWordHtml(tex) {
-        let formatted = tex;
+  let formatted = tex;
 
-        // 1. Pecahan bertingkat atas-bawah asli tabel inline Word
-        let prev;
-        do {
-          prev = formatted;
-          formatted = formatted.replace(
-            /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
-            function (_, num, den) {
-              return `<span style="display:inline-block; vertical-align:middle; text-align:center; margin:0 2px;"><span style="display:block; border-bottom:1px solid #000; padding:0 3px; font-size:90%;">${num.trim()}</span><span style="display:block; padding:0 3px; font-size:90%;">${den.trim()}</span></span>`;
-            }
-          );
-        } while (formatted !== prev);
+  // 1. Tangani matriks sederhana (\begin{pmatrix}...\end{pmatrix})
+  formatted = formatted.replace(
+    /\\begin\{pmatrix\}([\s\S]*?)\\end\{pmatrix\}/g,
+    (_, inner) => {
+      const rows = inner.trim().split(/\\\\/).map(r =>
+        "<tr>" + r.trim().split("&").map(c =>
+          `<td style="padding:1px 5px; text-align:center; border:none;">${c.trim()}</td>`
+        ).join("") + "</tr>"
+      ).join("");
+      return `<span style="display:inline-block; vertical-align:middle; border-left:1.5px solid #000; border-right:1.5px solid #000; padding:0 2px; margin:0 2px;"><table style="display:inline-table; border-collapse:collapse; width:auto; margin:0;">${rows}</table></span>`;
+    }
+  );
 
-        // 2. Pangkat dan indeks
-        formatted = formatted
-          .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
-          .replace(/\^([0-9a-zA-Z])/g, "<sup>$1</sup>")
-          .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
-          .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
+  // 2. Pecahan bertingkat atas-bawah
+  let prev;
+  do {
+    prev = formatted;
+    formatted = formatted.replace(
+      /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
+      (_, num, den) =>
+        `<span style="display:inline-table; vertical-align:middle; text-align:center; margin:0 2px; font-size:90%; border-collapse:collapse;">` +
+        `<span style="display:table-row;"><span style="display:table-cell; border-bottom:1px solid #000; padding:0 3px;">${num.trim()}</span></span>` +
+        `<span style="display:table-row;"><span style="display:table-cell; padding:0 3px;">${den.trim()}</span></span>` +
+        `</span>`
+    );
+  } while (formatted !== prev);
 
-        // 3. Simbol matematika menggunakan HTML Entities standar (aman di semua encoding Word)
-        formatted = formatted
-          .replace(/\\sqrt\{([^{}]+)\}/g, "√($1)")
-          .replace(/\\int/g, "∫")
-          .replace(/\\sum/g, "∑")
-          .replace(/\\infty/g, "∞")
-          .replace(/\\pi/g, "π")
-          .replace(/\\theta/g, "θ")
-          .replace(/\\alpha/g, "α")
-          .replace(/\\beta/g, "β")
-          .replace(/\\le|\\leq/g, "≤")
-          .replace(/\\ge|\\geq/g, "≥")
-          .replace(/\\neq/g, "≠")
-          .replace(/\\times/g, "×")
-          .replace(/\\div/g, "÷")
-          .replace(/\\pm/g, "±")
-          .replace(/\\cdot/g, "·")
-          .replace(/\\rightarrow|\\to|\\mapsto/g, "→")
-          .replace(/\\iff/g, "⇔")
-          .replace(/\\in/g, "∈")
-          .replace(/\\subset/g, "⊂")
-          .replace(/\\cup/g, "∪")
-          .replace(/\\cap/g, "∩")
-          .replace(/\\emptyset/g, "∅")
-          .replace(/\\mathbb\{R\}/g, "ℝ")
-          .replace(/\\mathbb\{Z\}/g, "ℤ")
-          .replace(/\\text\{([^{}]+)\}/g, "$1")
-          .replace(/\\binom\{([^{}]+)\}\{([^{}]+)\}/g, "C($1, $2)")
-          .replace(/\\big|\\left|\\right|\\quad|\\;|\\,/g, " ")
-          .replace(/[{}]/g, "");
+  // 3. Akar
+  formatted = formatted.replace(/\\sqrt\{([^{}]+)\}/g, "&#8730;($1)");
 
-        return formatted;
-      }
+  // 4. Pangkat dan indeks (superscript & subscript)
+  formatted = formatted
+    .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
+    .replace(/\^([0-9a-zA-Z+\-])/g, "<sup>$1</sup>")
+    .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
+    .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
+
+  // 5. Simbol matematika & huruf Yunani menggunakan HTML Entities aman untuk Word
+  const symbolMap = [
+    [/\\circ/g, " &#8728; "],
+    [/\\cdot/g, " &#183; "],
+    [/\\times/g, " &#215; "],
+    [/\\pm/g, " &#177; "],
+    [/\\neq/g, " &#8800; "],
+    [/\\le(?!ft)/g, " &#8804; "],
+    [/\\ge/g, " &#8805; "],
+    [/\\approx/g, " &#8776; "],
+    [/\\to/g, " &#8594; "],
+    [/\\rightarrow/g, " &#8594; "],
+    [/\\Rightarrow/g, " &#8658; "],
+    [/\\iff/g, " &#8660; "],
+    [/\\not\\Rightarrow/g, " &#8655; "],
+    [/\\in/g, " &#8712; "],
+    [/\\cap/g, " &#8745; "],
+    [/\\cup/g, " &#8746; "],
+    [/\\emptyset/g, " &#8709; "],
+    [/\\sum/g, " &#8721; "],
+    [/\\int/g, " &#8747; "],
+    [/\\mathbb\{R\}/g, "&#8477;"],
+    [/\\bar\{x\}/g, "x&#772;"],
+    [/\\hat\{y\}/g, "y&#770;"],
+    [/\\dots/g, "..."],
+    [/\\quad/g, "&nbsp;&nbsp;"],
+    [/\\;/g, "&nbsp;"],
+    [/\\,/g, "&nbsp;"],
+    [/\\text\{([^{}]+)\}/g, "$1"],
+    [/\\det/g, "det"],
+    [/\\log/g, "log"],
+    [/\\min/g, "min"],
+    [/\\max/g, "max"],
+    [/\\left|\\right|\\{|\\}/g, ""],
+    [/\\\\/g, " "]
+  ];
+  symbolMap.forEach(([regex, entity]) => {
+    formatted = formatted.replace(regex, entity);
+  });
+
+  // Bersihkan sisa kurung kurawal & backslash
+  formatted = formatted.replace(/\\([{}_])/g, "$1").replace(/[{}]/g, "");
+
+  return `<span style="font-family:'Cambria Math','Times New Roman',serif; font-style:italic;">${formatted}</span>`;
+}
       
       function prepareCleanKatexHtml(sourceElement) {
         const clone = sourceElement.cloneNode(true);
@@ -6195,13 +6196,13 @@ function downloadFromPreviewDOCX() {
                   SMAS Buq'atun Mubarakah Makassar
                 </p>
                 <p style="margin:0; font-size:9pt; color:#475569;">
-                  Perangkat Pembelajaran Kurikulum Merdeka • Matematika Kelas XII (Fase F Lanjut)
+                  Perangkat Pembelajaran Kurikulum Merdeka • Matematika Kelas XI (Fase F)
                 </p>
               </td>
               <td style="width:95px; border:none; padding:6px; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155;">
                 <p style="margin:0; font-weight:bold; color:#0b2952;">Tahun Ajaran</p>
                 <p style="margin:0;">2026 / 2027</p>
-                <p style="margin:2px 0 0 0; font-weight:bold; color:#0b2952;">Kelas XII</p>
+                <p style="margin:2px 0 0 0; font-weight:bold; color:#0b2952;">Kelas XI</p>
               </td>
             </tr>
           `;
