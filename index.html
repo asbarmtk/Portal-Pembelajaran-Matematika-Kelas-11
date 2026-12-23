@@ -3718,10 +3718,10 @@ const PetaHalaman = {
           if (!container) return;
           const items = MEETINGS_XI.filter(m => m.bab === babNum);
           container.innerHTML = items.map(m => `
-            <button onclick="window.openDirectMeetingFromMap(${lkpdQ.a1})"
+            <button onclick="window.openDirectMeetingFromMap(${m.id})"
               class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pesantren-50 hover:bg-pesantren-800 text-pesantren-900 hover:text-white border border-pesantren-100 transition-all"
               title="${m.title.replace(/\$/g, '')}">
-              Pert. ${lkpdQ.a1}
+              Pert. ${m.id}
             </button>
           `).join("");
         });
@@ -3793,9 +3793,9 @@ const PetaHalaman = {
         babSel.value = String(state.bab);
 
         const babMeetings = MEETINGS_XI.filter(m => m.bab === state.bab);
-        if (!babMeetings.some(m => lkpdQ.a1 === state.meetingId)) state.meetingId = babMeetings[0].id;
+        if (!babMeetings.some(m => m.id === state.meetingId)) state.meetingId = babMeetings[0].id;
         pertSel.innerHTML = babMeetings.map(m =>
-          `<option value="${lkpdQ.a1}">Pertemuan ${lkpdQ.a1}: ${m.title.replace(/\$/g, "")}</option>`
+          `<option value="${m.id}">Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}</option>`
         ).join("");
         pertSel.value = String(state.meetingId);
       }
@@ -3804,9 +3804,9 @@ const PetaHalaman = {
         const pertSel = document.getElementById("sel-quiz-pertemuan");
         if (!pertSel) return;
         const semMeetings = MEETINGS_XI.filter(m => m.semester === state.semester);
-        if (!semMeetings.some(m => lkpdQ.a1 === state.meetingId)) state.meetingId = semMeetings[0].id;
+        if (!semMeetings.some(m => m.id === state.meetingId)) state.meetingId = semMeetings[0].id;
         pertSel.innerHTML = semMeetings.map(m =>
-          `<option value="${lkpdQ.a1}">Pertemuan ${lkpdQ.a1} (${m.babTitle}): ${m.title.replace(/\$/g, "")}</option>`
+          `<option value="${m.id}">Pertemuan ${m.id} (${m.babTitle}): ${m.title.replace(/\$/g, "")}</option>`
         ).join("");
         pertSel.value = String(state.meetingId);
       }
@@ -3834,7 +3834,7 @@ const PetaHalaman = {
       function selectMeeting(id) {
         const m = MEETINGS_XI.find(x => x.id === id);
         if (!m) return;
-        state.meetingId = lkpdQ.a1;
+        state.meetingId = m.id;
         state.semester = m.semester;
         state.bab = m.bab;
         state.docEditMode = false;
@@ -3917,8 +3917,8 @@ const PetaHalaman = {
           const semMeetings = MEETINGS_XI.filter(x => x.semester === m.semester);
           const semTitle = m.semester === "ganjil" ? "SEMESTER GANJIL (PERTEMUAN 1 – 20)" : "SEMESTER GENAP (PERTEMUAN 21 – 40)";
           const rows = semMeetings.map(item => `
-            <tr class="${itelkpdQ.a1 === lkpdQ.a1 ? "bg-sky-50 font-semibold" : "bg-white"} border-b border-slate-200 text-xs">
-              <td class="p-2.5 text-center font-extrabold text-pesantren-900">${itelkpdQ.a1}</td>
+            <tr class="${item.id === m.id ? "bg-sky-50 font-semibold" : "bg-white"} border-b border-slate-200 text-xs">
+              <td class="p-2.5 text-center font-extrabold text-pesantren-900">${item.id}</td>
               <td class="p-2.5 text-slate-700">${item.babTitle}</td>
               <td class="p-2.5 text-slate-900">${item.title}</td>
               <td class="p-2.5 text-center">${item.jp}</td>
@@ -3954,7 +3954,7 @@ const PetaHalaman = {
 
         if (subTab === "modul") {
           return `
-            ${buildOfficialKopHTML(`MODUL AJAR KURIKULUM MERDEKA — PERTEMUAN KE-${lkpdQ.a1}`)}
+            ${buildOfficialKopHTML(`MODUL AJAR KURIKULUM MERDEKA — PERTEMUAN KE-${m.id}`)}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-sky-50/70 p-4 rounded-2xl border border-sky-200 mb-5">
               <div><strong>Penyusun:</strong> Asbar, S.Pd., Gr.</div>
               <div><strong>Instansi:</strong> SMAS Buq'atun Mubarakah</div>
@@ -3974,8 +3974,8 @@ const PetaHalaman = {
               <div class="p-4 rounded-2xl border border-slate-200 space-y-2">
                 <h4 class="font-extrabold text-pesantren-900 uppercase text-xs">C. Langkah-Langkah Kegiatan Pembelajaran</h4>
                 <p><strong>1. Pendahuluan (15 Menit):</strong> Salam, doa bersama, tadabbur hikmah ilmu, apersepsi, dan penyampaian tujuan pembelajaran.</p>
-                <p><strong>2. Kegiatan Inti (105 Menit):</strong> Eksplorasi konsep dan rumus kunci (${m.formula}), diskusi LKPD Pertemuan ${lkpdQ.a1}, presentasi dan penguatan konsep.</p>
-                <p><strong>3. Penutup (15 Menit):</strong> Simpulan, kuis formatif digital Pertemuan ${lkpdQ.a1}, refleksi, dan doa kafaratul majelis.</p>
+                <p><strong>2. Kegiatan Inti (105 Menit):</strong> Eksplorasi konsep dan rumus kunci (${m.formula}), diskusi LKPD Pertemuan ${m.id}, presentasi dan penguatan konsep.</p>
+                <p><strong>3. Penutup (15 Menit):</strong> Simpulan, kuis formatif digital Pertemuan ${m.id}, refleksi, dan doa kafaratul majelis.</p>
               </div>
             </div>
             ${buildOfficialSignatureHTML()}
@@ -4023,7 +4023,7 @@ const PetaHalaman = {
           ` : "";
 
           return `
-            ${buildOfficialKopHTML(`BAHAN AJAR LENGKAP PERTEMUAN KE-${lkpdQ.a1} — KELAS XI`)}
+            ${buildOfficialKopHTML(`BAHAN AJAR LENGKAP PERTEMUAN KE-${m.id} — KELAS XI`)}
             <div class="mb-5">
               <span class="px-3 py-1 rounded-full bg-pesantren-100 text-pesantren-900 text-xs font-extrabold">${m.babTitle} • ${m.week}</span>
               <h3 class="text-xl sm:text-2xl font-extrabold text-pesantren-950 mt-2">${m.title}</h3>
@@ -4062,55 +4062,55 @@ const PetaHalaman = {
           `;
         }
 
-        const savedLkpd1 = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans1`] || "";
-        const savedLkpd2 = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans2`] || "";
-        const savedLkpd3 = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans3`] || "";
-        const savedLkpdName = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_student`] || "";
-        const savedLkpdClass = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_class`] || "XI A1";
-        const savedLkpdMateri = cachedEdits[`lkpd_xi_p${lkpdQ.a1}_materi`] || m.title.replace(/\$/g, "");
-        const lkpdQ = (typeof LKPD_QUESTIONS_XI !== "undefined" && LKPD_QUESTIONS_XI[lkpdQ.a1]) ? LKPD_QUESTIONS_XI[lkpdQ.a1] : {
+        const savedLkpd1 = cachedEdits[`lkpd_xi_p${m.id}_ans1`] || "";
+        const savedLkpd2 = cachedEdits[`lkpd_xi_p${m.id}_ans2`] || "";
+        const savedLkpd3 = cachedEdits[`lkpd_xi_p${m.id}_ans3`] || "";
+        const savedLkpdName = cachedEdits[`lkpd_xi_p${m.id}_student`] || "";
+        const savedLkpdClass = cachedEdits[`lkpd_xi_p${m.id}_class`] || "XI A1";
+        const savedLkpdMateri = cachedEdits[`lkpd_xi_p${m.id}_materi`] || m.title.replace(/\$/g, "");
+        const lkpdQ = (typeof LKPD_QUESTIONS_XI !== "undefined" && LKPD_QUESTIONS_XI[m.id]) ? LKPD_QUESTIONS_XI[m.id] : {
           a1: m.exampleBasic.q,
           a2: m.exampleHots.q,
           ref: "Tuliskan pemahaman terbaik Anda dan bagian yang masih perlu diperdalam!"
         };
 
         return `
-          ${buildOfficialKopHTML(`LEMBAR KERJA PESERTA DIDIK (LKPD) — PERTEMUAN KE-${lkpdQ.a1}`)}
+          ${buildOfficialKopHTML(`LEMBAR KERJA PESERTA DIDIK (LKPD) — PERTEMUAN KE-${m.id}`)}
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-5">
   <div>
     <label class="font-bold text-slate-600 block mb-1">Nama Santri / Kelompok:</label>
-    <input type="text" value="${savedLkpdName.replace(/"/g, '"')}" oninput="window.saveLkpdField(${lkpdQ.a1}, 'student', this.value)" placeholder="Tulis nama santri..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+    <input type="text" value="${savedLkpdName.replace(/"/g, '"')}" oninput="window.saveLkpdField(${m.id}, 'student', this.value)" placeholder="Tulis nama santri..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
   </div>
   <div>
     <label class="font-bold text-slate-600 block mb-1">Kelas / Rombel:</label>
-    <input type="text" value="${savedLkpdClass.replace(/"/g, '"')}" oninput="window.saveLkpdField(${lkpdQ.a1}, 'class', this.value)" placeholder="Tulis kelas..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+    <input type="text" value="${savedLkpdClass.replace(/"/g, '"')}" oninput="window.saveLkpdField(${m.id}, 'class', this.value)" placeholder="Tulis kelas..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
   </div>
   <div>
-    <label class="font-bold text-slate-600 block mb-1">Materi Pertemuan ${lkpdQ.a1}:</label>
-    <input type="text" value="${savedLkpdMateri.replace(/"/g, '"')}" oninput="window.saveLkpdField(${lkpdQ.a1}, 'materi', this.value)" placeholder="Tulis materi..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+    <label class="font-bold text-slate-600 block mb-1">Materi Pertemuan ${m.id}:</label>
+    <input type="text" value="${savedLkpdMateri.replace(/"/g, '"')}" oninput="window.saveLkpdField(${m.id}, 'materi', this.value)" placeholder="Tulis materi..." class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
   </div>
 </div>
           <div class="space-y-5 text-xs sm:text-sm">
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
               <span class="px-2.5 py-0.5 rounded-md bg-pesantren-900 text-white text-[11px] font-bold">Aktivitas 1: Pemahaman Konsep Dasar</span>
               <p class="font-semibold text-slate-900">1) Jelaskan makna rumus inti ${m.formula} pada topik <em>${m.title}</em>, lalu selesaikan: ${lkpdQ.a1}</p>
-              <textarea rows="4" oninput="window.saveLkpdField(${lkpdQ.a1}, 'ans1', this.value)" placeholder="Tuliskan jawaban Aktivitas 1 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd1}</textarea>
-            <div id="lkpd-field-${lkpdQ.a1}-ans1" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans1`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
+              <textarea rows="4" oninput="window.saveLkpdField(${m.id}, 'ans1', this.value)" placeholder="Tuliskan jawaban Aktivitas 1 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd1}</textarea>
+            <div id="lkpd-preview-${m.id}-ans1" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans1`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
               <span class="px-2.5 py-0.5 rounded-md bg-amber-700 text-white text-[11px] font-bold">Aktivitas 2: Tantangan HOTS (Standar TKA)</span>
               <p class="font-semibold text-slate-900">2) Analisis dan tuliskan langkah penyelesaian lengkap untuk: ${lkpdQ.a2}</p>
-              <textarea rows="5" oninput="window.saveLkpdField(${lkpdQ.a1}, 'ans2', this.value)" placeholder="Tuliskan jawaban Aktivitas 2 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd2}</textarea>
-            <div id="lkpd-field-${lkpdQ.a1}-ans1" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${lkpdQ.a1}_ans1`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
+              <textarea rows="5" oninput="window.saveLkpdField(${m.id}, 'ans2', this.value)" placeholder="Tuliskan jawaban Aktivitas 2 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd2}</textarea>
+            <div id="lkpd-preview-${m.id}-ans2" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans2`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans2`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
               <span class="px-2.5 py-0.5 rounded-md bg-emerald-700 text-white text-[11px] font-bold">Aktivitas 3: Refleksi</span>
               <p class="font-semibold text-slate-900">3) ${lkpdQ.ref}</p>
-              <textarea rows="3" oninput="window.saveLkpdField(${lkpdQ.a1}, 'ans3', this.value)" placeholder="Tuliskan refleksi belajar Anda di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd3}</textarea>
+              <textarea rows="3" oninput="window.saveLkpdField(${m.id}, 'ans3', this.value)" placeholder="Tuliskan refleksi belajar Anda di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd3}</textarea>
             </div>
           </div>
           ${buildOfficialSignatureHTML()}
@@ -4190,7 +4190,7 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 
         const scope = state.docSubTab === "promes"
           ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}`
-          : `Pertemuan ${lkpdQ.a1} (${m.babTitle})`;
+          : `Pertemuan ${m.id} (${m.babTitle})`;
         renderAttachmentsForScope(scope, "attachments-perangkat");
         renderMathSafely(container);
 
@@ -4200,9 +4200,9 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
 
   const PetaSubTab = {
     "promes": `Membuka Promes (${state.semester === "ganjil" ? "Ganjil" : "Genap"})`,
-    "modul": `Membuka Modul Ajar - Pertemuan ${lkpdQ.a1}`,
-    "bahan": `Membuka Bahan Ajar - Pertemuan ${lkpdQ.a1}`,
-    "lkpd": `Membuka LKPD - Pertemuan ${lkpdQ.a1}`
+    "modul": `Membuka Modul Ajar - Pertemuan ${m.id}`,
+    "bahan": `Membuka Bahan Ajar - Pertemuan ${m.id}`,
+    "lkpd": `Membuka LKPD - Pertemuan ${m.id}`
   };
   kirimLogAktivitas("Perangkat Pembelajaran", PetaSubTab[state.docSubTab] || `Membuka ${state.docSubTab}`);
 }
@@ -4607,16 +4607,16 @@ function getQuizQuestionsForMeeting(meetingId) {
         const ws = document.getElementById("quiz-workspace");
         if (!ws) return;
         const m = MEETINGS_XI.find(x => x.id === state.meetingId) || MEETINGS_XI[0];
-        renderAttachmentsForScope(`Kuis Pertemuan ${lkpdQ.a1}`, "attachments-quiz");
+        renderAttachmentsForScope(`Kuis Pertemuan ${m.id}`, "attachments-quiz");
 
         if (state.quizEditMode && state.teacherMode) {
           ws.innerHTML = `
             <div class="space-y-4">
               <div class="flex items-center justify-between">
-                <h3 class="text-base font-extrabold text-pesantren-950">Editor Bank Soal Kuis — Pertemuan ${lkpdQ.a1} (${m.title})</h3>
+                <h3 class="text-base font-extrabold text-pesantren-950">Editor Bank Soal Kuis — Pertemuan ${m.id} (${m.title})</h3>
                 <button onclick="window.saveCustomQuizJSON()" class="px-4 py-2 rounded-xl bg-pesantren-800 text-white text-xs font-extrabold">💾 Simpan Bank Soal</button>
               </div>
-              <textarea id="quiz-json-editor" rows="16" class="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs bg-slate-50">${JSON.stringify(getQuizQuestionsForMeeting(lkpdQ.a1), null, 2)}</textarea>
+              <textarea id="quiz-json-editor" rows="16" class="w-full p-3.5 rounded-2xl border border-slate-300 font-mono text-xs bg-slate-50">${JSON.stringify(getQuizQuestionsForMeeting(m.id), null, 2)}</textarea>
             </div>
           `;
           return;
@@ -4629,7 +4629,7 @@ function getQuizQuestionsForMeeting(meetingId) {
             <div class="mb-6 p-5 rounded-3xl bg-gradient-to-r from-pesantren-950 to-pesantren-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-lg">
               <div>
                 <span class="px-3 py-0.5 rounded-full text-[11px] font-extrabold ${snap.score >= 75 ? "bg-emerald-600" : "bg-amber-600"}">${snap.score >= 75 ? "TUNTAS (≥ 75)" : "PERLU PENGUATAN (< 75)"}</span>
-                <h4 class="text-xl sm:text-2xl font-extrabold mt-1">Nilai Kuis Pertemuan ${lkpdQ.a1}: ${snap.score} / 100</h4>
+                <h4 class="text-xl sm:text-2xl font-extrabold mt-1">Nilai Kuis Pertemuan ${m.id}: ${snap.score} / 100</h4>
                 <p class="text-xs text-sky-200 mt-0.5">Peserta: <strong>${snap.studentName}</strong> (${snap.studentClass})</p>
               </div>
               <div class="flex flex-wrap gap-2">
@@ -4647,7 +4647,7 @@ function getQuizQuestionsForMeeting(meetingId) {
         ws.innerHTML = `
           <div class="mb-5 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-extrabold text-pesantren-700">${m.babTitle} • Pertemuan ke-${lkpdQ.a1}</span>
+              <span class="text-xs font-extrabold text-pesantren-700">${m.babTitle} • Pertemuan ke-${m.id}</span>
               <h3 class="text-base sm:text-lg font-extrabold text-pesantren-950">${m.title}</h3>
             </div>
             <span class="px-3 py-1 rounded-xl bg-sky-50 text-pesantren-900 border border-sky-200 text-xs font-bold">${quizState.questions.length} Soal Multi-Tipe TKA</span>
@@ -4683,7 +4683,7 @@ function getQuizQuestionsForMeeting(meetingId) {
           date: new Date().toLocaleString("id-ID"),
           studentName, studentClass,
           category: "Kuis Pertemuan",
-          title: `Pertemuan ${lkpdQ.a1}: ${m.title.replace(/\$/g, "")}`,
+          title: `Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}`,
           score: finalScore, details
         };
         const newId = await dbPut("scores", record);
@@ -5246,7 +5246,7 @@ const record = {
       }
       function openPerangkatUpload() {
         const m = MEETINGS_XI.find(x => x.id === state.meetingId) || MEETINGS_XI[0];
-        openUploadModal(state.docSubTab === "promes" ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}` : `Pertemuan ${lkpdQ.a1} (${m.babTitle})`);
+        openUploadModal(state.docSubTab === "promes" ? `Promes Semester ${state.semester === "ganjil" ? "Ganjil" : "Genap"}` : `Pertemuan ${m.id} (${m.babTitle})`);
       }
       function openQuizUpload() { openUploadModal(`Kuis Pertemuan ${state.meetingId}`); }
       function openSumatifUpload() { openUploadModal(`Tes Sumatif: ${SUMATIF_PACKAGES_XI[sumatifState.packageKey].title}`); }
@@ -5273,7 +5273,7 @@ const record = {
             dataUrl: ev.target.result
           };
           const id = await dbPut("files", item);
-          itelkpdQ.a1 = id;
+          item.id = id;
           cachedFiles.push(item);
           closeUploadModal();
           if (state.activeTab === "home") renderAttachmentsForScope("Halaman Utama Kelas XI", "attachments-home");
@@ -5902,7 +5902,7 @@ function downloadFromPreviewDOCX() {
         const sel = document.getElementById("tugas-meeting-select");
         if (!sel) return;
         sel.innerHTML = MEETINGS_XI.map(m =>
-          `<option value="Pertemuan ${lkpdQ.a1}: ${m.title.replace(/\$/g, "")}">Pertemuan ${lkpdQ.a1}: ${m.title.replace(/\$/g, "")}</option>`
+          `<option value="Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}">Pertemuan ${m.id}: ${m.title.replace(/\$/g, "")}</option>`
         ).join("");
       }
       
