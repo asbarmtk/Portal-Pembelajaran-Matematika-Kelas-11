@@ -155,29 +155,34 @@
       }
     }
     #pdf-visible-sheet .katex,
-    #print-area-root .katex {
-      line-height: 1.5 !important;
-      overflow: visible !important;
-    }
+#print-area-root .katex {
+  line-height: 1.85 !important;
+  overflow: visible !important;
+  display: inline-block !important;
+  padding-top: 6px !important;
+  padding-bottom: 5px !important;
+  vertical-align: middle !important;
+}
 
-    #pdf-visible-sheet .katex-html,
-    #print-area-root .katex-html {
-      display: inline-block !important;
-      padding-top: 3px !important;
-      padding-bottom: 2px !important;
-      overflow: visible !important;
-    }
+#pdf-visible-sheet .katex-html,
+#print-area-root .katex-html {
+  display: inline-block !important;
+  padding-top: 5px !important;
+  padding-bottom: 4px !important;
+  overflow: visible !important;
+}
 
-    #pdf-visible-sheet .katex .sqrt > .root,
-    #pdf-visible-sheet .katex .svg-align,
-    #pdf-visible-sheet .katex svg {
-      overflow: visible !important;
-    }
+#pdf-visible-sheet .katex .sqrt > .root,
+#pdf-visible-sheet .katex .sqrt > .vlist-t,
+#pdf-visible-sheet .katex .svg-align,
+#pdf-visible-sheet .katex svg {
+  overflow: visible !important;
+}
 
-    #pdf-visible-sheet .katex .frac-line,
-    #pdf-visible-sheet .katex .sqrt > .vlist-t {
-      border-color: #0f172a !important;
-    }
+#pdf-visible-sheet .katex .frac-line,
+#pdf-visible-sheet .katex .sqrt > .vlist-t {
+  border-color: #0f172a !important;
+}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -6052,10 +6057,10 @@ function downloadFromPreviewDOCX() {
      function formatMathToWordHtml(tex) {
   let formatted = (tex || "").trim();
 
-  // 1. Hapus delimiter \left dan \right yang tidak dibutuhkan di Word
+  // 1. Hapus delimiter \left dan \right
   formatted = formatted.replace(/\\left|\\right/g, "");
 
-  // 2. Tangani Matriks (\begin{pmatrix}...\end{pmatrix}) dengan tabel Word
+  // 2. Matriks (\begin{pmatrix}...\end{pmatrix})
   formatted = formatted.replace(
     /\\begin\{pmatrix\}([\s\S]*?)\\end\{pmatrix\}/g,
     (_, inner) => {
@@ -6064,11 +6069,11 @@ function downloadFromPreviewDOCX() {
           `<td style="padding:1pt 5pt; text-align:center; border:none; font-size:10pt;">${c.trim()}</td>`
         ).join("") + "</tr>"
       ).join("");
-      return `<table style="border-collapse:collapse; width:auto; margin:2pt auto; border-left:1.5pt solid #000; border-right:1.5pt solid #000;">${rows}</table>`;
+      return `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 3pt; border-left:1.5pt solid #000; border-right:1.5pt solid #000;">${rows}</table>`;
     }
   );
 
-  // 3. Pecahan Bersusun (\frac{pembilang}{penyebut}) yang valid untuk Word & Google Docs
+  // 3. Pecahan Bersusun Asli (Atas-Bawah, BUKAN garis miring)
   let prev;
   let guard = 0;
   do {
@@ -6076,69 +6081,55 @@ function downloadFromPreviewDOCX() {
     formatted = formatted.replace(
       /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
       (_, num, den) =>
-        ` <span style="display:inline-block; vertical-align:middle; text-align:center; margin:0 2pt; font-family:'Cambria Math','Times New Roman',serif;">` +
-        `<span style="border-bottom:1pt solid #000000; padding:0 2pt; font-size:95%;">${num.trim()}</span>` +
-        `<span style="font-size:80%;"> / </span>` +
-        `<span style="padding:0 2pt; font-size:95%;">${den.trim()}</span>` +
-        `</span> `
+        `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 2pt; font-family:'Cambria Math','Times New Roman',serif;">` +
+        `<tr><td style="border:none; border-bottom:1pt solid #000000; padding:0 3pt 1pt 3pt; text-align:center; font-size:90%; line-height:1.1;">${num.trim()}</td></tr>` +
+        `<tr><td style="border:none; padding:1pt 3pt 0 3pt; text-align:center; font-size:90%; line-height:1.1;">${den.trim()}</td></tr>` +
+        `</table>`
     );
     guard++;
   } while (formatted !== prev && guard < 12);
 
-  // 4. Akar (\sqrt{...}) dengan simbol akar & teks di dalam kurung/overline aman Word
+  // 4. Bentuk Akar dengan Garis Atas (Vinculum) rapi
   do {
     prev = formatted;
     formatted = formatted.replace(
       /\\sqrt\{([^{}]+)\}/g,
       (_, inside) =>
-        `<span style="font-family:'Cambria Math','Times New Roman',serif; white-space:nowrap;">` +
-        `√(<span style="text-decoration:overline;">${inside.trim()}</span>)` +
-        `</span>`
+        `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 1pt; font-family:'Cambria Math','Times New Roman',serif;">` +
+        `<tr>` +
+        `<td style="border:none; padding:0; vertical-align:bottom; font-size:115%; line-height:1;">√</td>` +
+        `<td style="border:none; border-top:1pt solid #000000; padding:1pt 3pt 0 2pt; vertical-align:middle; font-size:95%; line-height:1.15;">${inside.trim()}</td>` +
+        `</tr>` +
+        `</table>`
     );
     guard++;
   } while (formatted !== prev && guard < 12);
 
-  // 5. Pangkat & Indeks (Superscript & Subscript)
+  // 5. Pangkat & Indeks
   formatted = formatted
     .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
     .replace(/\^([0-9a-zA-Z+\-])/g, "<sup>$1</sup>")
     .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
     .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
 
-  // 6. Simbol Matematika & Huruf Yunani (Unicode aman untuk Word)
+  // 6. Simbol Matematika & Huruf Yunani
   const symbolMap = [
-    [/\\circ/g, " ∘ "],
-    [/\\cdot/g, " · "],
-    [/\\times/g, " × "],
-    [/\\pm/g, " ± "],
-    [/\\neq/g, " ≠ "],
-    [/\\le/g, " ≤ "],
-    [/\\ge/g, " ≥ "],
-    [/\\to/g, " → "],
-    [/\\Rightarrow/g, " ⇒ "],
-    [/\\iff/g, " ⇔ "],
-    [/\\in/g, " ∈ "],
-    [/\\emptyset/g, " ∅ "],
-    [/\\cap/g, " ∩ "],
-    [/\\cup/g, " ∪ "],
-    [/\\sum/g, " ∑ "],
-    [/\\approx/g, " ≈ "],
-    [/\\mathbb\{R\}/g, "ℝ"],
-    [/\\hat\{y\}/g, "ŷ"],
-    [/\\bar\{x\}/g, "x̄"],
-    [/\\bar\{y\}/g, "ȳ"],
-    [/\\det/g, "det"],
-    [/\\log/g, "log"],
-    [/\\text\{([^{}]+)\}/g, "$1"]
+    [/\\circ/g, " ∘ "], [/\\cdot/g, " · "], [/\\times/g, " × "],
+    [/\\pm/g, " ± "], [/\\neq/g, " ≠ "], [/\\le/g, " ≤ "],
+    [/\\ge/g, " ≥ "], [/\\to/g, " → "], [/\\Rightarrow/g, " ⇒ "],
+    [/\\iff/g, " ⇔ "], [/\\in/g, " ∈ "], [/\\emptyset/g, " ∅ "],
+    [/\\cap/g, " ∩ "], [/\\cup/g, " ∪ "], [/\\sum/g, " ∑ "],
+    [/\\approx/g, " ≈ "], [/\\mathbb\{R\}/g, "ℝ"],
+    [/\\hat\{y\}/g, "ŷ"], [/\\bar\{x\}/g, "x̄"], [/\\bar\{y\}/g, "ȳ"],
+    [/\\det/g, "det"], [/\\log/g, "log"], [/\\text\{([^{}]+)\}/g, "$1"]
   ];
-
   symbolMap.forEach(([regex, rep]) => {
     formatted = formatted.replace(regex, rep);
   });
 
   return formatted.replace(/\\/g, "");
 }
-
+      
       function generateAndDownloadA4PDF(htmlContent, filename) {
   generateA4PdfViaVisibleOverlay(htmlContent, filename);
 }
@@ -6527,33 +6518,31 @@ function downloadFromPreviewDOCX() {
 });
 
       async function initPortal() {
-        await loadAllPersistentData();
-
-        // Muat konfigurasi pengawas ujian jika pernah disimpan
-        if (cachedEdits["exam_lock_config_xi"]) {
-          try {
-            Object.assign(examLockConfig, JSON.parse(cachedEdits["exam_lock_config_xi"]));
-          } catch (e) {}
-        }
-        const cfgLock = document.getElementById("cfg-lock-portal");
-        const cfgTab = document.getElementById("cfg-detect-tab");
-        const cfgFull = document.getElementById("cfg-fullscreen-anticopy");
-        const cfgMax = document.getElementById("cfg-max-violations");
-        if (cfgLock) cfgLock.checked = examLockConfig.lockPortal;
-        if (cfgTab) cfgTab.checked = examLockConfig.detectTabSwitch;
-        if (cfgFull) cfgFull.checked = examLockConfig.fullscreenAndAntiCopy;
-        if (cfgMax) cfgMax.value = String(examLockConfig.maxViolations);
-
-        // Muat konfigurasi Google Drive jika pernah disimpan
-        if (cachedEdits["gdrive_config_xi"]) {
-          try {
-            Object.assign(gdriveConfig, JSON.parse(cachedEdits["gdrive_config_xi"]));
-          } catch (e) {}
-        }
-
-        // Render seluruh elemen awal & dropdown
-        document.addEventListener("DOMContentLoaded", async () => {
   await loadAllPersistentData();
+
+  // Muat konfigurasi pengawas ujian jika pernah disimpan
+  if (cachedEdits["exam_lock_config_xi"]) {
+    try {
+      Object.assign(examLockConfig, JSON.parse(cachedEdits["exam_lock_config_xi"]));
+    } catch (e) {}
+  }
+  const cfgLock = document.getElementById("cfg-lock-portal");
+  const cfgTab = document.getElementById("cfg-detect-tab");
+  const cfgFull = document.getElementById("cfg-fullscreen-anticopy");
+  const cfgMax = document.getElementById("cfg-max-violations");
+  if (cfgLock) cfgLock.checked = examLockConfig.lockPortal;
+  if (cfgTab) cfgTab.checked = examLockConfig.detectTabSwitch;
+  if (cfgFull) cfgFull.checked = examLockConfig.fullscreenAndAntiCopy;
+  if (cfgMax) cfgMax.value = String(examLockConfig.maxViolations);
+
+  // Muat konfigurasi Google Drive jika pernah disimpan
+  if (cachedEdits["gdrive_config_xi"]) {
+    try {
+      Object.assign(gdriveConfig, JSON.parse(cachedEdits["gdrive_config_xi"]));
+    } catch (e) {}
+  }
+
+  // ✅ LANGSUNG jalankan tanpa dibungkus DOMContentLoaded lagi
   renderCurriculumMapChips();
   applyHomeSavedTexts();
   syncSemesterSelectors();
@@ -6563,12 +6552,11 @@ function downloadFromPreviewDOCX() {
   populateTugasMeetingSelect();
   applyTeacherModeVisibility();
   renderMathSafely(document.body);
-});
 
-        // Pulihkan sesi ujian jika sebelumnya halaman ter-refresh saat ujian berlangsung
-        restoreExamSessionOnReload();
-      }
-
+  // Pulihkan sesi ujian jika sebelumnya halaman ter-refresh saat ujian berlangsung
+  restoreExamSessionOnReload();
+}
+      
       if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", initPortal);
       } else {
