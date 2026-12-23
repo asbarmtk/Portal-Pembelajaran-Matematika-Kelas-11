@@ -4853,7 +4853,7 @@ function getQuizQuestionsForMeeting(meetingId) {
       }
 
       function getSumatifPackageData(pkgKey) {
-        const editKey = `sumatif_xii_${pkgKey}`;
+        const editKey = `sumatif_XI_${pkgKey}`;
         if (cachedEdits[editKey]) {
           try {
             const parsed = JSON.parse(cachedEdits[editKey]);
@@ -4897,7 +4897,7 @@ function getQuizQuestionsForMeeting(meetingId) {
         try {
           const parsed = JSON.parse(ta.value);
           if (!Array.isArray(parsed) || !parsed.length) throw new Error("Format harus array JSON 10 soal.");
-          const key = `sumatif_xii_${sumatifState.packageKey}`;
+          const key = `sumatif_XI_${sumatifState.packageKey}`;
           cachedEdits[key] = JSON.stringify(parsed);
           await dbPut("edits", { key, value: cachedEdits[key] });
           state.sumatifEditMode = false;
@@ -4982,7 +4982,7 @@ async function startSumatifSession() {
         if (!sumatifState.started && !sumatifState.submitted) {
           ws.innerHTML = `
             <div class="text-center max-w-2xl mx-auto py-6 space-y-4">
-              <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Simulasi Asesmen Sumatif & TKA Kelas XII</span>
+              <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Simulasi Asesmen Sumatif & TKA Kelas XI</span>
               <h3 class="text-xl sm:text-2xl font-extrabold text-pesantren-950">${pkg.title}</h3>
               <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 Paket ujian ini memuat <strong>10 soal HOTS berstandar Tes Kemampuan Akademik (TKA)</strong> dengan waktu pengerjaan <strong>30 menit</strong>. Urutan soal dan pilihan jawaban diacak otomatis setiap sesi.
@@ -5060,7 +5060,7 @@ async function startSumatifSession() {
         ws.innerHTML = `
           <div class="mb-5 pb-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-xs font-extrabold text-amber-700">Asesmen Sumatif Standar TKA Kelas XII</span>
+              <span class="text-xs font-extrabold text-amber-700">Asesmen Sumatif Standar TKA Kelas XI</span>
               <h3 class="text-base sm:text-lg font-extrabold text-pesantren-950">${pkg.title}</h3>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -5087,8 +5087,8 @@ async function startSumatifSession() {
         const classInput = document.getElementById("tka-student-class");
         const accountInput = document.getElementById("tka-student-account");
         const studentAccount = (accountInput && accountInput.value.trim()) || "Tanpa Akun";
-        const studentName = (nameInput && nameInput.value.trim()) || "Santri Kelas XII";
-        const studentClass = (classInput && classInput.value) || "XII-A";
+        const studentName = (nameInput && nameInput.value.trim()) || "Santri Kelas XI";
+        const studentClass = (classInput && classInput.value) || "XI-A";
         const pkg = getSumatifPackageData(sumatifState.packageKey);
 
         let totalPts = 0;
@@ -5573,15 +5573,16 @@ function generateWordDocxFile(rawHtmlContent, filename) {
   const container = document.getElementById("perangkat-doc-container");
   if (!container) return;
   const fname = state.docSubTab === "promes"
-    ? `Promes_Matematika_XI_${state.semester}.doc`
-    : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.doc`;
-  generateWordDocxFile(container.innerHTML, fname);
+    ? `Promes_Matematika_XI_${state.semester}.docx`
+    : `${state.docSubTab.toUpperCase()}_Matematika_XI_Pertemuan_${state.meetingId}.docx`;
+  exportToRealDocx(container, fname);
 }
 
 function downloadFromPreviewDOCX() {
   const bodyEl = document.getElementById("print-modal-body");
   if (!bodyEl) return;
-  generateWordDocxFile(bodyEl.innerHTML, currentPrintFilename || "Dokumen_Matematika_XI.doc");
+  const fname = (currentPrintFilename || "Dokumen_Matematika_XI").replace(/\.pdf$/i, ".docx");
+  exportToRealDocx(bodyEl, fname);
 }
       
      function renderReportQuestionOptionsHTML(d) {
@@ -6028,46 +6029,59 @@ function downloadFromPreviewDOCX() {
       // FUNGSI KONVERSI KOP SURAT & RUMUS MATEMATIKA YANG VALID UNTUK WORD (.DOCX)
       // =========================================================================
      function formatMathToWordHtml(tex) {
-  let formatted = tex;
+  let formatted = (tex || "").trim();
 
-  // 1. Tangani matriks sederhana (\begin{pmatrix}...\end{pmatrix})
+  // 1. Tangani Matriks (\begin{pmatrix}...\end{pmatrix}) dengan tabel Word
   formatted = formatted.replace(
     /\\begin\{pmatrix\}([\s\S]*?)\\end\{pmatrix\}/g,
     (_, inner) => {
       const rows = inner.trim().split(/\\\\/).map(r =>
         "<tr>" + r.trim().split("&").map(c =>
-          `<td style="padding:1px 5px; text-align:center; border:none;">${c.trim()}</td>`
+          `<td style="padding:1px 5px; text-align:center; border:none; font-size:10pt;">${c.trim()}</td>`
         ).join("") + "</tr>"
       ).join("");
-      return `<span style="display:inline-block; vertical-align:middle; border-left:1.5px solid #000; border-right:1.5px solid #000; padding:0 2px; margin:0 2px;"><table style="display:inline-table; border-collapse:collapse; width:auto; margin:0;">${rows}</table></span>`;
+      return `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 3px; border-left:1.5pt solid #000000; border-right:1.5pt solid #000000;">${rows}</table>`;
     }
   );
 
-  // 2. Pecahan bertingkat atas-bawah
+  // 2. Pecahan Bersusun (\frac{pembilang}{penyebut}) memakai <table> asli agar rapi di Word
   let prev;
+  let guard = 0;
   do {
     prev = formatted;
     formatted = formatted.replace(
       /\\frac\{([^{}]+)\}\{([^{}]+)\}/g,
       (_, num, den) =>
-        `<span style="display:inline-table; vertical-align:middle; text-align:center; margin:0 2px; font-size:90%; border-collapse:collapse;">` +
-        `<span style="display:table-row;"><span style="display:table-cell; border-bottom:1px solid #000; padding:0 3px;">${num.trim()}</span></span>` +
-        `<span style="display:table-row;"><span style="display:table-cell; padding:0 3px;">${den.trim()}</span></span>` +
+        `<table style="display:inline-table; vertical-align:middle; border-collapse:collapse; width:auto; margin:0 2px; font-size:90%; line-height:1.1;">` +
+        `<tr><td style="border:none; border-bottom:1pt solid #000000; padding:0 3px; text-align:center; vertical-align:bottom;">${num.trim()}</td></tr>` +
+        `<tr><td style="border:none; padding:0 3px; text-align:center; vertical-align:top;">${den.trim()}</td></tr>` +
+        `</table>`
+    );
+    guard++;
+  } while (formatted !== prev && guard < 10);
+
+  // 3. Akar (\sqrt{...}) menggunakan simbol akar + garis atas (overline) agar seperti di PDF
+  do {
+    prev = formatted;
+    formatted = formatted.replace(
+      /\\sqrt\{([^{}]+)\}/g,
+      (_, inside) =>
+        `<span style="white-space:nowrap;">` +
+        `<span style="font-family:'Cambria Math','Symbol',serif; font-size:115%; vertical-align:middle;">√</span>` +
+        `<span style="border-top:1pt solid #000000; padding:0 2px; display:inline-block; vertical-align:middle;">${inside.trim()}</span>` +
         `</span>`
     );
-  } while (formatted !== prev);
+    guard++;
+  } while (formatted !== prev && guard < 15);
 
-  // 3. Akar
-  formatted = formatted.replace(/\\sqrt\{([^{}]+)\}/g, "&#8730;($1)");
-
-  // 4. Pangkat dan indeks (superscript & subscript)
+  // 4. Pangkat & Indeks (Superscript & Subscript)
   formatted = formatted
     .replace(/\^\{([^{}]+)\}/g, "<sup>$1</sup>")
     .replace(/\^([0-9a-zA-Z+\-])/g, "<sup>$1</sup>")
     .replace(/_\{([^{}]+)\}/g, "<sub>$1</sub>")
     .replace(/_([0-9a-zA-Z])/g, "<sub>$1</sub>");
 
-  // 5. Simbol matematika & huruf Yunani menggunakan HTML Entities aman untuk Word
+  // 5. Simbol Matematika & Huruf Yunani (HTML Entities / Unicode aman untuk Word)
   const symbolMap = [
     [/\\circ/g, " ∘ "],
     [/\\cdot/g, " · "],
@@ -6082,12 +6096,15 @@ function downloadFromPreviewDOCX() {
     [/\\in/g, " ∈ "],
     [/\\emptyset/g, " ∅ "],
     [/\\cap/g, " ∩ "],
+    [/\\cup/g, " ∪ "],
     [/\\sum/g, " ∑ "],
     [/\\approx/g, " ≈ "],
-    [/\\mathbb\{R\}/g, "R"],
+    [/\\mathbb\{R\}/g, "ℝ"],
     [/\\hat\{y\}/g, "ŷ"],
     [/\\bar\{x\}/g, "x̄"],
     [/\\bar\{y\}/g, "ȳ"],
+    [/\\det/g, "det"],
+    [/\\log/g, "log"],
     [/\\text\{([^{}]+)\}/g, "$1"]
   ];
 
@@ -6103,121 +6120,119 @@ function downloadFromPreviewDOCX() {
 }
       
       function prepareCleanKatexHtml(sourceElement) {
-        const clone = sourceElement.cloneNode(true);
+  const clone = sourceElement.cloneNode(true);
 
-        // 1. Kop Surat 3 Kolom Rapi (Identik dengan PDF)
-        const kopDiv = clone.querySelector(".border-b-4");
-        if (kopDiv) {
-          const kopTable = document.createElement("table");
-          kopTable.style.width = "100%";
-          kopTable.style.borderCollapse = "collapse";
-          kopTable.style.borderBottom = "3px double #0b2952";
-          kopTable.style.marginBottom = "12px";
-          kopTable.innerHTML = `
-            <tr>
-              <td style="width:65px; border:none; padding:6px; text-align:center; vertical-align:middle; background-color:#0b2952; color:#e5c14b;">
-                <p style="margin:0; font-size:18pt; font-weight:bold; color:#e5c14b;">∑</p>
-                <p style="margin:0; font-size:7pt; font-weight:bold; color:#bae6fd;">KELAS XII</p>
-              </td>
-              <td style="border:none; padding:6px 10px; text-align:center; vertical-align:middle;">
-                <p style="margin:0; font-size:9pt; font-weight:bold; text-transform:uppercase; color:#103b75;">
-                  Pondok Pesantren Darul Aman Gombara
-                </p>
-                <p style="margin:2px 0; font-size:13pt; font-weight:bold; text-transform:uppercase; color:#071b36;">
-                  SMAS Buq'atun Mubarakah Makassar
-                </p>
-                <p style="margin:0; font-size:9pt; color:#475569;">
-                  Perangkat Pembelajaran Kurikulum Merdeka • Matematika Kelas XI (Fase F)
-                </p>
-              </td>
-              <td style="width:95px; border:none; padding:6px; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155;">
-                <p style="margin:0; font-weight:bold; color:#0b2952;">Tahun Ajaran</p>
-                <p style="margin:0;">2026 / 2027</p>
-                <p style="margin:2px 0 0 0; font-weight:bold; color:#0b2952;">Kelas XI</p>
-              </td>
-            </tr>
-          `;
-          const badgeSpan = kopDiv.querySelector("span.rounded-full");
-          const wrapper = document.createElement("div");
-          wrapper.appendChild(kopTable);
-          if (badgeSpan) {
-            const subBanner = document.createElement("p");
-            subBanner.style.textAlign = "center";
-            subBanner.style.fontWeight = "bold";
-            subBanner.style.fontSize = "10.5pt";
-            subBanner.style.backgroundColor = "#e6f0fd";
-            subBanner.style.color = "#0b2952";
-            subBanner.style.padding = "5px 10px";
-            subBanner.style.marginBottom = "12px";
-            subBanner.textContent = badgeSpan.textContent.trim();
-            wrapper.appendChild(subBanner);
-          }
-          kopDiv.replaceWith(wrapper);
-        }
+  // Pastikan seluruh rumus LaTeX di dalam klon sudah dirender KaTeX terlebih dahulu
+  renderMathSafely(clone);
 
-        // 2. Blok Tanda Tangan 2 Kolom Sejajar
-        const sigDiv = clone.querySelector(".grid.grid-cols-2");
-        if (sigDiv && sigDiv.textContent.includes("Mengetahui")) {
-          const cols = sigDiv.children;
-          const leftHtml = cols[0] ? cols[0].innerHTML : "";
-          const rightHtml = cols[1] ? cols[1].innerHTML : "";
-          const sigTable = document.createElement("table");
-          sigTable.style.width = "100%";
-          sigTable.style.borderCollapse = "collapse";
-          sigTable.style.marginTop = "20px";
-          sigTable.innerHTML = `
-            <tr>
-              <td style="width:50%; border:none; padding:6px; text-align:left; vertical-align:top; font-size:10.5pt;">
-                ${leftHtml}
-              </td>
-              <td style="width:50%; border:none; padding:6px; text-align:right; vertical-align:top; font-size:10.5pt;">
-                ${rightHtml}
-              </td>
-            </tr>
-          `;
-          sigDiv.replaceWith(sigTable);
-        }
+  // 1. Kop Surat 3 Kolom Rapi (Identik dengan PDF)
+  const kopDiv = clone.querySelector(".border-b-4");
+  if (kopDiv) {
+    const badgeSpan = kopDiv.querySelector("span.rounded-full");
+    const badgeText = badgeSpan ? badgeSpan.textContent.trim() : "";
+    const wrapper = document.createElement("div");
+    wrapper.innerHTML = `
+      <table style="width:100%; border-collapse:collapse; border-bottom:3pt double #0b2952; margin-bottom:10pt;">
+        <tr>
+          <td style="width:58pt; border:none; padding:6pt; text-align:center; vertical-align:middle; background-color:#0b2952; color:#e5c14b;">
+            <p style="margin:0; font-size:18pt; font-weight:bold; color:#e5c14b; line-height:1;">∑</p>
+            <p style="margin:2pt 0 0 0; font-size:6.5pt; font-weight:bold; color:#bae6fd; letter-spacing:1pt;">KELAS XI</p>
+          </td>
+          <td style="border:none; padding:4pt 10pt; text-align:center; vertical-align:middle;">
+            <p style="margin:0; font-size:8.5pt; font-weight:bold; text-transform:uppercase; color:#103b75; letter-spacing:0.5pt;">
+              Pondok Pesantren Darul Aman Gombara
+            </p>
+            <p style="margin:2pt 0; font-size:13pt; font-weight:bold; text-transform:uppercase; color:#071b36;">
+              SMAS Buq'atun Mubarakah Makassar
+            </p>
+            <p style="margin:0; font-size:8.5pt; color:#475569;">
+              Perangkat Pembelajaran Kurikulum Merdeka • Matematika Kelas XI (Fase F)
+            </p>
+          </td>
+          <td style="width:82pt; border:none; padding:4pt; text-align:right; vertical-align:middle; font-size:8.5pt; color:#334155;">
+            <p style="margin:0; font-weight:bold; color:#0b2952;">Tahun Ajaran</p>
+            <p style="margin:0;">2026 / 2027</p>
+            <p style="margin:2pt 0 0 0; font-weight:bold; color:#0b2952;">Kelas XI</p>
+          </td>
+        </tr>
+      </table>
+      ${badgeText ? `<p style="text-align:center; font-weight:bold; font-size:9.5pt; background-color:#e6f0fd; color:#0b2952; padding:4pt 10pt; margin:0 0 12pt 0; border:1pt solid #bfdbfe;">${badgeText}</p>` : ""}
+    `;
+    kopDiv.replaceWith(wrapper);
+  }
 
-        // 3. Input/Textarea/Select menjadi kotak isian
-        clone.querySelectorAll("input, textarea, select").forEach(el => {
-          const box = document.createElement("p");
-          box.style.border = "1px solid #94a3b8";
-          box.style.padding = "6px 8px";
-          box.style.marginTop = "4px";
-          box.style.backgroundColor = "#f8fafc";
-          box.textContent = el.value || "(Belum diisi)";
-          el.replaceWith(box);
-        });
+  // 2. Identitas LKPD 3 Kolom (Nama Santri, Kelas, Materi)
+  clone.querySelectorAll(".grid.sm\\:grid-cols-3").forEach(gridEl => {
+    const cells = Array.from(gridEl.children).map(child => {
+      const label = child.querySelector("label")?.textContent?.trim() || "";
+      const inp = child.querySelector("input, textarea, select");
+      const val = inp ? (inp.value || " ") : child.textContent.trim();
+      return `<td style="width:33.3%; border:1pt solid #cbd5e1; padding:6pt 8pt; background-color:#f8fafc; vertical-align:top;">
+        <p style="margin:0 0 3pt 0; font-size:8.5pt; font-weight:bold; color:#475569;">${label}</p>
+        <p style="margin:0; font-size:9.5pt; font-weight:bold; color:#0f172a;">${val}</p>
+      </td>`;
+    }).join("");
+    const tbl = document.createElement("table");
+    tbl.style.cssText = "width:100%; border-collapse:collapse; margin-bottom:12pt;";
+    tbl.innerHTML = `<tr>${cells}</tr>`;
+    gridEl.replaceWith(tbl);
+  });
 
-        // 4. Konversi semua rumus KaTeX
-        clone.querySelectorAll(".katex").forEach(katexEl => {
-          const annotation = katexEl.querySelector('annotation[encoding="application/x-tex"]');
-          const rawTex = annotation ? annotation.textContent.trim() : katexEl.textContent.trim();
-          const formattedHtml = formatMathToWordHtml(rawTex);
-          const displayParent = katexEl.closest(".katex-display");
+  // 3. Blok Tanda Tangan (Footer) 2 Kolom Sejajar
+  clone.querySelectorAll(".grid.grid-cols-2").forEach(sigDiv => {
+    if (!sigDiv.textContent.includes("Mengetahui")) return;
+    const cols = sigDiv.children;
+    const leftHtml = cols[0] ? cols[0].innerHTML : "";
+    const rightHtml = cols[1] ? cols[1].innerHTML : "";
+    const sigTable = document.createElement("table");
+    sigTable.style.cssText = "width:100%; border-collapse:collapse; border-top:1pt solid #cbd5e1; margin-top:20pt;";
+    sigTable.innerHTML = `
+      <tr>
+        <td style="width:50%; border:none; padding:10pt 6pt 0 0; text-align:left; vertical-align:top; font-size:9.5pt;">
+          ${leftHtml}
+        </td>
+        <td style="width:50%; border:none; padding:10pt 0 0 6pt; text-align:right; vertical-align:top; font-size:9.5pt;">
+          ${rightHtml}
+        </td>
+      </tr>
+    `;
+    sigDiv.replaceWith(sigTable);
+  });
 
-          if (displayParent) {
-            const p = document.createElement("p");
-            p.style.textAlign = "center";
-            p.style.margin = "8px 0";
-            p.style.fontFamily = "'Cambria Math', 'Times New Roman', serif";
-            p.style.fontSize = "12pt";
-            p.innerHTML = formattedHtml;
-            displayParent.replaceWith(p);
-          } else {
-            const span = document.createElement("span");
-            span.style.fontFamily = "'Cambria Math', 'Times New Roman', serif";
-            span.innerHTML = formattedHtml;
-            katexEl.replaceWith(span);
-          }
-        });
+  // 4. Input / Textarea / Select sisa menjadi kotak isian
+  clone.querySelectorAll("input, textarea, select").forEach(el => {
+    const box = document.createElement("div");
+    box.style.cssText = "border:1pt solid #94a3b8; padding:6pt 8pt; margin-top:4pt; background-color:#f8fafc; font-size:10pt; min-height:42pt; white-space:pre-wrap;";
+    box.textContent = el.value || " ";
+    el.replaceWith(box);
+  });
 
-        // 5. Hapus tombol dan atribut class Tailwind yang tidak diperlukan Word
-        clone.querySelectorAll("button, .no-print").forEach(el => el.remove());
+  // 5. Konversi semua rumus KaTeX ke HTML Matematika Ramah Word
+  clone.querySelectorAll(".katex").forEach(katexEl => {
+    const annotation = katexEl.querySelector('annotation[encoding="application/x-tex"]');
+    const rawTex = annotation ? annotation.textContent.trim() : katexEl.textContent.trim();
+    const formattedHtml = formatMathToWordHtml(rawTex);
+    const displayParent = katexEl.closest(".katex-display");
 
-        return clone.innerHTML;
-      }
+    if (displayParent) {
+      const p = document.createElement("p");
+      p.style.cssText = "text-align:center; margin:8pt 0; font-family:'Cambria Math','Times New Roman',serif; font-size:11.5pt;";
+      p.innerHTML = formattedHtml;
+      displayParent.replaceWith(p);
+    } else {
+      const span = document.createElement("span");
+      span.style.cssText = "font-family:'Cambria Math','Times New Roman',serif;";
+      span.innerHTML = formattedHtml;
+      katexEl.replaceWith(span);
+    }
+  });
 
+  // 6. Hapus tombol & elemen no-print
+  clone.querySelectorAll("button, .no-print").forEach(el => el.remove());
+
+  return clone.innerHTML;
+}
+      
       function exportToRealDocx(sourceElement, filename) {
   if (!sourceElement) {
     showToast("Konten dokumen tidak ditemukan.", "⚠️");
