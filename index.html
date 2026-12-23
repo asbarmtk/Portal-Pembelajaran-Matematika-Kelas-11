@@ -4096,7 +4096,7 @@ const PetaHalaman = {
               <p class="font-semibold text-slate-900">1) Jelaskan makna rumus inti ${m.formula} pada topik <em>${m.title}</em>, lalu selesaikan: ${lkpdQ.a1}</p>
               <textarea rows="4" oninput="window.saveLkpdField(${m.id}, 'ans1', this.value)" placeholder="Tuliskan jawaban Aktivitas 1 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd1}</textarea>
             <div id="lkpd-preview-${m.id}-ans1" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${m.id}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans1`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans1`]) : '<span class="text-slate-400 italic text-[11px]">Ketik sqrt(x) untuk akar, x^2 untuk pangkat, a/b untuk pecahan</span>'}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
@@ -4104,7 +4104,7 @@ const PetaHalaman = {
               <p class="font-semibold text-slate-900">2) Analisis dan tuliskan langkah penyelesaian lengkap untuk: ${lkpdQ.a2}</p>
               <textarea rows="5" oninput="window.saveLkpdField(${m.id}, 'ans2', this.value)" placeholder="Tuliskan jawaban Aktivitas 2 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd2}</textarea>
             <div id="lkpd-preview-${m.id}-ans2" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${m.id}_ans2`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans2`]) : '<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>'}
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans2`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans2`]) : '<span class="text-slate-400 italic text-[11px]">Ketik sqrt(x) untuk akar, x^2 untuk pangkat, a/b untuk pecahan</span>'}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
