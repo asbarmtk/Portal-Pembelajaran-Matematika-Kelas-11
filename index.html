@@ -1522,6 +1522,220 @@
       ];
 
       // =========================================================================
+// BANK SOAL LKPD 40 PERTEMUAN (BERBEDA DARI CONTOH SOAL BAHAN AJAR)
+// Aktivitas 1: Pemahaman Konsep Dasar | Aktivitas 2: HOTS Standar TKA
+// =========================================================================
+const LKPD_QUESTIONS_XI = {
+  // --- SEMESTER GANJIL: BAB 1 FUNGSI KOMPOSISI & INVERS (1–10) ---
+  1: {
+    a1: "Tentukan domain alami dari fungsi rasional $h(x) = \\frac{5x - 3}{2x + 8}$ dan jelaskan syarat penyebutnya!",
+    a2: "Tentukan domain alami dari fungsi $k(x) = \\frac{\\sqrt{x^2 - 4x - 5}}{x - 6}$ lalu nyatakan dalam notasi interval!",
+    ref: "Mengapa penyebut tidak boleh bernilai nol dan ekspresi di dalam akar genap harus tak negatif?"
+  },
+  2: {
+    a1: "Diketahui $f(x) = 4x + 1$ dan $g(x) = 2x - 7$. Tentukan rumus dan nilai dari $(f - g)(3)$!",
+    a2: "Jika $f(x) = \\sqrt{6 - x}$ dan $g(x) = \\frac{x}{x^2 - 4}$, tentukan domain irisan dari $(f / g)(x)$!",
+    ref: "Apa perbedaan penentuan domain pada operasi $(f \\cdot g)(x)$ dibandingkan dengan $(f / g)(x)$?"
+  },
+  3: {
+    a1: "Diketahui $f(x) = 3x - 4$ dan $g(x) = x^2 + 2$. Tentukan rumus $(f \\circ g)(x)$ dan $(g \\circ f)(x)$!",
+    a2: "Jika $f(x) = x^2 - 6x + 5$ dan $g(x) = x + 2$, tentukan semua nilai $x$ yang memenuhi $(f \\circ g)(x) = 0$!",
+    ref: "Apakah $(f \\circ g)(x)$ selalu sama dengan $(g \\circ f)(x)$? Berikan alasan singkatmu."
+  },
+  4: {
+    a1: "Diketahui $f(x) = 2x - 1$, $g(x) = x + 4$, dan $h(x) = 3x$. Hitung nilai $(f \\circ g \\circ h)(1)$!",
+    a2: "Buktikan bahwa $((f \\circ g) \\circ h)(x) = (f \\circ (g \\circ h))(x)$ untuk $f(x) = x + 3$, $g(x) = 2x$, dan $h(x) = x^2$!",
+    ref: "Mengapa urutan pengerjaan fungsi dari paling kanan ke kiri sangat penting pada komposisi tiga fungsi?"
+  },
+  5: {
+    a1: "Diketahui $f(x) = 3x - 2$ dan $(f \\circ g)(x) = 9x + 4$. Tentukan rumus fungsi $g(x)$!",
+    a2: "Diketahui $g(x) = 3x + 2$ dan $(f \\circ g)(x) = 9x^2 + 12x + 1$. Tentukan rumus fungsi $f(x)$ serta nilai $f(-2)$!",
+    ref: "Kapan kita menggunakan substitusi langsung dan kapan menggunakan permisalan $u = g(x)$?"
+  },
+  6: {
+    a1: "Diketahui pasangan berurutan $h = \\{(2, 5), (4, 7), (6, 9)\\}$. Tentukan $h^{-1}$ dan sebutkan domain serta rangenya!",
+    a2: "Jika $f(2x + 3) = 4x - 1$, tentukan nilai dari $f^{-1}(11)$ tanpa perlu mencari rumus $f(x)$ terlebih dahulu!",
+    ref: "Mengapa hanya fungsi bijektif (korespondensi satu-satu) yang memiliki fungsi invers?"
+  },
+  7: {
+    a1: "Tentukan rumus invers dari fungsi linear $f(x) = 5x + 15$ dan hitung nilai $f^{-1}(25)$!",
+    a2: "Diketahui $g(x) = \\frac{3x - 4}{2x + 1}$ ($x \\neq -\\frac{1}{2}$). Tentukan $g^{-1}(x)$ beserta domain dan asimtot tegaknya!",
+    ref: "Bagaimana cara cepat memeriksa kebenaran rumus invers $f^{-1}(x)$ yang telah kamu peroleh?"
+  },
+  8: {
+    a1: "Tentukan fungsi invers dari fungsi eksponensial $f(x) = 3^{x + 2}$!",
+    a2: "Tentukan invers dari $f(x) = x^2 - 8x + 19$ dengan pembatasan domain $x \\ge 4$, lalu tentukan domain $f^{-1}(x)$!",
+    ref: "Mengapa fungsi kuadrat harus dibatasi domainnya agar dapat memiliki fungsi invers?"
+  },
+  9: {
+    a1: "Diketahui $f^{-1}(x) = 2x + 1$ dan $g^{-1}(x) = x - 4$. Tentukan nilai dari $(f \\circ g)^{-1}(7)$!",
+    a2: "Jika $f(x) = 3x - 2$ dan $g(x) = \\frac{x + 1}{2}$, tentukan $(f \\circ g)^{-1}(x)$ dengan dua cara berbeda lalu bandingkan hasilnya!",
+    ref: "Mengapa urutan invers dari komposisi dua fungsi harus dibalik menjadi $g^{-1} \\circ f^{-1}$?"
+  },
+  10: {
+    a1: "Koperasi pesantren memberi diskon 15% untuk buku, lalu potongan tambahan Rp5.000. Jika harga awal Rp80.000, hitung harga akhir!",
+    a2: "Suatu pabrik memproduksi kertas melalui dua mesin: $g(x) = 2x - 10$ (bahan ke bubur) dan $f(x) = 0,5x^2 + 4$ (bubur ke lembar). Jika tersedia $x = 12$ ton bahan, berapa lembar kertas yang dihasilkan?",
+    ref: "Berikan satu contoh lain dalam kehidupan sehari-hari yang mengikuti alur fungsi komposisi!"
+  },
+
+  // --- SEMESTER GANJIL: BAB 2 MATRIKS (11–20) ---
+  11: {
+    a1: "Diberikan matriks $B = \\begin{pmatrix} -1 & 6 & 0 & 3 \\\\ 4 & -2 & 8 & 5 \\end{pmatrix}$. Tentukan ordo matriks $B$, elemen $b_{13}$, dan elemen $b_{24}$!",
+    a2: "Susunlah matriks $C$ berordo $3 \\times 2$ dengan aturan $c_{ij} = i^2 + 2j - 1$, lalu tentukan jenis elemen terbesarnya!",
+    ref: "Apa perbedaan utama antara matriks identitas, matriks diagonal, dan matriks segitiga atas?"
+  },
+  12: {
+    a1: "Tentukan transpos $B^T$ dari matriks $B = \\begin{pmatrix} 3 & -5 & 2 \\\\ 0 & 7 & -4 \\end{pmatrix}$ dan sebutkan ordo $B^T$!",
+    a2: "Diketahui $\\begin{pmatrix} 3a - 1 & 4 \\\\ 2b + 3 & 9 \\end{pmatrix} = \\begin{pmatrix} 8 & 4 \\\\ 11 & c^2 \\end{pmatrix}^T$ (asumsikan $c > 0$). Tentukan nilai $a + b + c$!",
+    ref: "Kapan suatu matriks persegi disebut sebagai matriks simetris?"
+  },
+  13: {
+    a1: "Jika $P = \\begin{pmatrix} 3 & -2 \\\\ 5 & 1 \\end{pmatrix}$ dan $Q = \\begin{pmatrix} -1 & 4 \\\\ 2 & 6 \\end{pmatrix}$, hitunglah matriks $3P - 2Q$!",
+    a2: "Tentukan matriks $M$ berordo $2 \\times 2$ yang memenuhi persamaan $3M - \\begin{pmatrix} 2 & -1 \\\\ 4 & 5 \\end{pmatrix} = \\begin{pmatrix} 7 & 8 \\\\ -1 & 10 \\end{pmatrix}$!",
+    ref: "Mengapa dua matriks yang berbeda ordo tidak dapat dijumlahkan atau dikurangkan?"
+  },
+  14: {
+    a1: "Hitung hasil perkalian matriks $\\begin{pmatrix} 3 & -1 \\\\ 2 & 4 \\end{pmatrix} \\begin{pmatrix} 1 & 2 \\\\ 0 & -3 \\end{pmatrix}$!",
+    a2: "Diketahui $A = \\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix}$. Tentukan pola perpangkatan $A^2, A^3$, lalu prediksi bentuk $A^{10}$!",
+    ref: "Jelaskan syarat ordo agar dua matriks $A$ dan $B$ dapat dikalikan!"
+  },
+  15: {
+    a1: "Hitung determinan dari matriks $K = \\begin{pmatrix} 7 & -3 \\\\ 2 & 5 \\end{pmatrix}$!",
+    a2: "Diketahui $\\det(A) = -4$ dan $\\det(B) = 5$ untuk matriks ordo $2 \\times 2$. Hitung nilai $\\det(3A^T B)$!",
+    ref: "Bagaimana pengaruh perkalian skalar $k$ pada determinan matriks ordo $2 \\times 2$?"
+  },
+  16: {
+    a1: "Hitung determinan matriks $M = \\begin{pmatrix} 2 & 1 & 0 \\\\ 3 & 0 & 4 \\\\ 1 & 2 & 5 \\end{pmatrix}$ menggunakan aturan Sarrus!",
+    a2: "Tentukan nilai $p$ agar matriks $\\begin{pmatrix} p & 2 & 1 \\\\ 0 & p - 1 & 3 \\\\ 0 & 0 & 2 \\end{pmatrix}$ memiliki determinan $12$!",
+    ref: "Antara metode Sarrus dan ekspansi kofaktor, mana yang lebih mudah jika matriks memiliki banyak angka nol?"
+  },
+  17: {
+    a1: "Tentukan invers dari matriks $B = \\begin{pmatrix} 5 & 3 \\\\ 3 & 2 \\end{pmatrix}$ lalu buktikan $B \\cdot B^{-1} = I$!",
+    a2: "Tentukan semua nilai $k$ agar matriks $\\begin{pmatrix} k - 2 & 4 \\\\ 1 & k + 1 \\end{pmatrix}$ tidak memiliki invers (singular)!",
+    ref: "Mengapa matriks dengan determinan nol tidak dapat dicari inversnya?"
+  },
+  18: {
+    a1: "Selesaikan SPLDV $3x + y = 11$ dan $x - 2y = -1$ menggunakan invers matriks!",
+    a2: "Harga 3 buku tulis dan 2 pulpen adalah Rp26.000, sedangkan harga 2 buku tulis dan 4 pulpen adalah Rp28.000. Gunakan metode Cramer untuk menentukan harga 1 buku dan 1 pulpen!",
+    ref: "Bagaimana cara menyusun matriks koefisien $A$ dari sebuah soal cerita SPLDV?"
+  },
+  19: {
+    a1: "Sebuah toko mencatat stok pagi (20 roti, 15 jus) dan stok sore (12 roti, 18 jus). Sajikan data tersebut dalam bentuk matriks $2 \\times 2$ berlabel!",
+    a2: "Tentukan bayangan titik $P(-3, 5)$ jika dicerminkan terhadap sumbu-$Y$ dengan matriks $\\begin{pmatrix} -1 & 0 \\\\ 0 & 1 \\end{pmatrix}$, lalu didilatasikan dengan matriks $\\begin{pmatrix} 2 & 0 \\\\ 0 & 2 \\end{pmatrix}$!",
+    ref: "Menurutmu, apa keuntungan menyimpan data jadwal atau inventaris dalam bentuk matriks?"
+  },
+  20: {
+    a1: "Diketahui $f(x) = 4x + 3$. Tentukan nilai dari $f^{-1}(19) + f(2)$!",
+    a2: "Diketahui $A = \\begin{pmatrix} 3 & 1 \\\\ 5 & 2 \\end{pmatrix}$ dan $B = \\begin{pmatrix} 2 & -1 \\\\ 1 & 3 \\end{pmatrix}$. Hitung nilai $\\det((AB)^{-1})$!",
+    ref: "Topik mana dari Bab 1 (Fungsi) atau Bab 2 (Matriks) yang paling kamu kuasai dan mana yang perlu diulang?"
+  },
+
+  // --- SEMESTER GENAP: BAB 3 STATISTIKA (21–30) ---
+  21: {
+    a1: "Suatu survei melibatkan $n = 60$ santri ($\log 60 \\approx 1,78$). Tentukan banyak kelas $k$ menggunakan aturan Sturges!",
+    a2: "Diberikan kelas interval $51$–$60$. Tentukan tepi bawah, tepi atas, titik tengah, dan panjang kelasnya, lalu tuliskan batas kelas berikutnya!",
+    ref: "Mengapa tepi bawah diperoleh dengan mengurangi batas bawah sebesar $0,5$ untuk data bilangan bulat?"
+  },
+  22: {
+    a1: "Jelaskan perbedaan sumbu mendatar (horizontal) pada histogram, poligon frekuensi, dan ogive!",
+    a2: "Pada suatu ogive positif, nilai frekuensi kumulatif total adalah $80$. Pada posisi frekuensi kumulatif berapakah letak kuartil bawah ($Q_1$) dan kuartil atas ($Q_3$)?",
+    ref: "Mengapa kurva ogive positif selalu naik dari kiri ke kanan?"
+  },
+  23: {
+    a1: "Hitung nilai rata-rata (mean) dari data nilai ulangan berikut: $65, 70, 80, 85, 90, 90$!",
+    a2: "Rata-rata tinggi badan 14 santri adalah $162$ cm. Jika 2 santri baru masuk sehingga rata-ratanya menjadi $163$ cm, berapakah rata-rata tinggi badan kedua santri baru tersebut?",
+    ref: "Mengapa mean sangat sensitif terhadap keberadaan satu nilai yang sangat ekstrem?"
+  },
+  24: {
+    a1: "Tentukan median dan modus dari kumpulan data: $12, 15, 10, 15, 18, 14, 15, 20$!",
+    a2: "Suatu tabel frekuensi memiliki kelas modus $71$–$80$ dengan frekuensi $15$. Frekuensi kelas sebelumnya $9$ dan kelas sesudahnya $11$. Hitung nilai modusnya!",
+    ref: "Kapan suatu data dikatakan tidak memiliki modus atau memiliki dua modus (bimodal)?"
+  },
+  25: {
+    a1: "Tentukan $Q_1, Q_2$, dan $Q_3$ dari data terurut: $10, 15, 20, 25, 30, 35, 40, 45, 50$!",
+    a2: "Jika $n = 40$ dan kuartil bawah ($Q_1$) berada pada kelas $41$–$50$ ($f = 8$, frekuensi kumulatif sebelumnya $f_{ks} = 6$), hitunglah nilai $Q_1$!",
+    ref: "Apa hubungan antara $Q_2$, desil ke-5 ($D_5$), dan persentil ke-50 ($P_{50}$)?"
+  },
+  26: {
+    a1: "Diketahui data memiliki $Q_1 = 48$ dan $Q_3 = 72$. Hitung jangkauan antarkuartil (IQR) dan simpangan kuartil ($Q_d$)!",
+    a2: "Sebuah data memiliki jangkauan $24$ dan IQR $= 12$. Jika seluruh data ditambah $10$ lalu dikali $3$, tentukan nilai jangkauan dan IQR yang baru!",
+    ref: "Operasi matematika apa (penjumlahan atau perkalian) yang mengubah nilai ukuran penyebaran data?"
+  },
+  27: {
+    a1: "Tentukan ragam (varians) dan simpangan baku populasi dari data: $4, 6, 8, 10, 12$!",
+    a2: "Dua tim panahan memiliki rata-rata skor sama yaitu $85$. Tim A memiliki ragam $9$ dan Tim B memiliki ragam $25$. Tim mana yang lebih stabil dan mengapa?",
+    ref: "Apa arti nilai simpangan baku yang bernilai nol ($S = 0$) pada suatu kumpulan data?"
+  },
+  28: {
+    a1: "Diketahui $Q_1 = 30$ dan $Q_3 = 50$. Hitung nilai pagar dalam (batas bawah dan batas atas) untuk mendeteksi pencilan!",
+    a2: "Suatu data memiliki $x_{\\min} = 5$, $Q_1 = 25$, $Q_2 = 35$, $Q_3 = 45$, dan $x_{\\max} = 80$. Selidiki apakah $x_{\\min}$ dan $x_{\\max}$ termasuk pencilan (outlier)!",
+    ref: "Mengapa kita perlu memeriksa keberadaan pencilan sebelum menarik kesimpulan dari suatu data?"
+  },
+  29: {
+    a1: "Kelompok X memiliki $\\bar{x} = 60, S = 6$ dan Kelompok Y memiliki $\\bar{x} = 90, S = 9$. Hitung koefisien variasi (CV) masing-masing!",
+    a2: "Manakah yang lebih tepat digunakan untuk melaporkan 'pendapatan khas' warga suatu desa jika ada satu orang terkaya yang pendapatannya 100 kali lipat warga lain? Jelaskan!",
+    ref: "Apa kelebihan koefisien variasi (CV) dibandingkan hanya membandingkan simpangan baku saja?"
+  },
+  30: {
+    a1: "Rata-rata nilai 24 santri kelas XI A1 adalah $78$ dan 16 santri kelas XI A2 adalah $83$. Hitung rata-rata gabungannya!",
+    a2: "Sebuah histogram menunjukkan distribusi miring ke kiri (negatively skewed). Urutkan posisi nilai mean, median, dan modus dari yang terkecil ke terbesar beserta alasannya!",
+    ref: "Strategi apa yang paling membantumu saat membaca data dari tabel berkelompok atau histogram?"
+  },
+
+  // --- SEMESTER GENAP: BAB 4 DATA BIVARIAT & SCATTER (31–40) ---
+  31: {
+    a1: "Dalam penelitian hubungan antara dosis pupuk ($x$) dan tinggi tanaman cabai ($y$), tentukan mana variabel bebas dan variabel terikat!",
+    a2: "Berikan dua contoh pasangan variabel kuantitatif dalam kehidupan pesantren, lalu jelaskan mana yang menjadi variabel independen ($x$) dan dependen ($y$)!",
+    ref: "Mengapa penting menentukan variabel bebas dan terikat dengan benar sebelum menggambar grafik?"
+  },
+  32: {
+    a1: "Sebutkan tiga informasi utama yang dapat diamati secara visual dari sebuah diagram pencar (scatter plot)!",
+    a2: "Plotkan secara mental titik $(1,2), (2,4), (3,6), (4,8)$, dan $(5,1)$. Mengapa titik $(5,1)$ disebut outlier dan bagaimana dampaknya terhadap tren garis?",
+    ref: "Apa perbedaan fungsi antara diagram garis dan diagram pencar (scatter plot)?"
+  },
+  33: {
+    a1: "Bagaimana arah korelasi antara jarak tempuh kendaraan dengan sisa bahan bakar di dalam tangki? Jelaskan!",
+    a2: "Sebuah diagram pencar membentuk pola melengkung menyerupai huruf U ($y = x^2$). Mengapa koefisien korelasi linearnya bisa mendekati nol meski kedua variabel jelas berhubungan?",
+    ref: "Bagaimana cara membedakan korelasi positif, negatif, dan tidak ada korelasi hanya dengan melihat titik-titiknya?"
+  },
+  34: {
+    a1: "Jika nilai pengamatan aktual $y = 18$ dan nilai prediksi garis regresi $\\hat{y} = 20,5$, hitunglah nilai residunya dan jelaskan posisinya terhadap garis!",
+    a2: "Jelaskan mengapa metode kuadrat terkecil (least squares) mengkuadratkan residu ($e_i^2$) alih-alih hanya menjumlahkan residu biasa ($\\sum e_i$)!",
+    ref: "Titik penting apakah yang selalu dilewati oleh garis regresi kuadrat terkecil?"
+  },
+  35: {
+    a1: "Diketahui $\\bar{x} = 6$, $\\bar{y} = 15$, dan gradien $b = 2$. Tentukan nilai intersep $a$ dan persamaan garis regresinya!",
+    a2: "Diketahui $n = 5$, $SS_{xx} = 10$, $SS_{xy} = -25$, $\\bar{x} = 3$, dan $\\bar{y} = 12$. Tentukan persamaan garis regresi $\\hat{y} = a + bx$ dan makna gradiennya!",
+    ref: "Apa arti fisis dari gradien ($b$) dan intersep ($a$) dalam suatu model regresi linear?"
+  },
+  36: {
+    a1: "Diberikan model $\\hat{y} = 15 + 4x$ untuk data pengamatan $x \\in [2, 10]$. Prediksilah nilai $y$ ketika $x = 7$ dan sebutkan jenis prediksinya!",
+    a2: "Menggunakan model yang sama ($x \\in [2, 10]$), seorang siswa memprediksi $y$ saat $x = 50$ mendapatkan $\\hat{y} = 215$. Evaluasi keandalan prediksi tersebut!",
+    ref: "Mengapa interpolasi selalu lebih dapat dipercaya dibandingkan ekstrapolasi?"
+  },
+  37: {
+    a1: "Jelaskan makna dan kekuatan korelasi linear dari nilai $r = 0,88$ dan $r = -0,25$!",
+    a2: "Diketahui $SS_{xy} = -40$, $SS_{xx} = 36$, dan $SS_{yy} = 64$. Hitung nilai koefisien korelasi Pearson ($r$) dan interpretasikan hasilnya!",
+    ref: "Mengapa nilai koefisien korelasi Pearson ($r$) tidak mungkin lebih dari $1$ atau kurang dari $-1$?"
+  },
+  38: {
+    a1: "Jika koefisien korelasi $r = 0,6$, hitung koefisien determinasi $R^2$ dalam persen dan tuliskan kalimat interpretasinya!",
+    a2: "Sebuah model regresi menurun memiliki $R^2 = 64\\%$. Tentukan nilai $r$ serta berapa persen variasi variabel $y$ yang dijelaskan oleh faktor lain di luar model!",
+    ref: "Apa makna dari sisa persentase ($100\\% - R^2$) dalam analisis regresi linear?"
+  },
+  39: {
+    a1: "Ditemukan korelasi positif kuat antara banyaknya payung terjual dan jumlah kecelakaan lalu lintas. Jelaskan mengapa ini korelasi semu!",
+    a2: "Sebutkan variabel perancu (confounding variable) yang mungkin muncul antara 'jumlah buku di rumah' dan 'nilai ujian anak', lalu bagaimana cara menguji kausalitasnya!",
+    ref: "Pelajaran moral/ilmiah apa yang kamu petik dari prinsip 'korelasi belum tentu kausalitas'?"
+  },
+  40: {
+    a1: "Jika $f(x) = 2x - 1$, $g(x) = x + 3$, dan $M = \\begin{pmatrix} 4 & 1 \\\\ 2 & 3 \\end{pmatrix}$, hitunglah $(f \\circ g)(2) + \\det(M)$!",
+    a2: "Suatu penelitian mencatat $R^2 = 81\\%$ dengan persamaan garis $\\hat{y} = 10 - 2x$. Tentukan nilai $r$, arah korelasi, dan prediksi $\\hat{y}$ saat $x = 3$!",
+    ref: "Tuliskan satu target pencapaian belajarmu dalam Matematika setelah menuntaskan seluruh 40 pertemuan Kelas XI!"
+  }
+};
+
+      // =========================================================================
       // 3. BANK SOAL KUIS LENGKAP (40 PERTEMUAN × 4 SOAL = 160 SOAL STANDAR TKA)
       // =========================================================================
       const EXPLICIT_QUIZZES_XI = {
