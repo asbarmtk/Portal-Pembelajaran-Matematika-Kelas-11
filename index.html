@@ -4905,7 +4905,7 @@ function getQuizQuestionsForMeeting(meetingId) {
       function populateSumatifPackageSelect() {
         const sel = document.getElementById("sel-sumatif-package");
         if (!sel) return;
-        sel.innerHTML = Object.entries(SUMATIF_PACKAGES_XII).map(([k, pkg]) =>
+        sel.innerHTML = Object.entries(SUMATIF_PACKAGES_XI).map(([k, pkg]) =>
           `<option value="${k}">${pkg.title}</option>`
         ).join("");
         sel.value = sumatifState.packageKey;
@@ -4917,11 +4917,11 @@ function getQuizQuestionsForMeeting(meetingId) {
           try {
             const parsed = JSON.parse(cachedEdits[editKey]);
             if (Array.isArray(parsed) && parsed.length > 0) {
-              return { ...SUMATIF_PACKAGES_XII[pkgKey], questions: parsed };
+              return { ...SUMATIF_PACKAGES_XI[pkgKey], questions: parsed };
             }
           } catch (e) {}
         }
-        return JSON.parse(JSON.stringify(SUMATIF_PACKAGES_XII[pkgKey]));
+        return JSON.parse(JSON.stringify(SUMATIF_PACKAGES_XI[pkgKey]));
       }
 
       function selectSumatifType(pkgKey) {
@@ -5210,7 +5210,7 @@ const record = {
         // ----------------------------------------------------
 
         renderSumatifWorkspace();
-        showToast(autoTriggered ? `Ujian dikumpulkan otomatis! Skor TKA: ${finalScore}/100` : `Tes Sumatif TKA selesai! Skor Anda: ${finalScore}/100`, "🎓");
+        showToast(isAuto ? `Ujian dikumpulkan otomatis! Skor TKA: ${finalScore}/100` : `Tes Sumatif TKA selesai! Skor Anda: ${finalScore}/100`, "🎓");
       }
 
       // =========================================================================
@@ -6541,7 +6541,6 @@ function downloadFromPreviewDOCX() {
         downloadFromPreviewDOCX,
         exportCurrentDocPDF,
         exportCurrentDocDOCX,
-        exportCurrentDocGoogleDocs,
         printCurrentDocA4,
         exportLastQuizResultPDF,
         exportLastSumatifResultPDF,
@@ -6586,7 +6585,7 @@ function downloadFromPreviewDOCX() {
         syncPerangkatSelectors();
         syncQuizSelectors();
         renderQuizWorkspace();
-        populateSumatifDropdown();
+        populateSumatifPackageSelect();
         populateTugasMeetingSelect();
         applyTeacherModeVisibility();
         renderMathSafely(document.body);
