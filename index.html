@@ -4478,25 +4478,46 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
             `;
           }).join("") + `</div>`;
         } else if (q.type === "matching") {
-          const ansMap = (userAns && typeof userAns === "object") ? userAns : {};
-          const rightOpts = q.rightOptions || q.pairs.map(p => p.right);
-          bodyHTML = `<div class="space-y-2.5 mt-3">` + q.pairs.map((pair, pIdx) => {
-            const chosen = ansMap[pIdx] || "";
-            const borderCls = isSubmitted ? (chosen === pair.right ? "border-emerald-400 bg-emerald-50" : "border-rose-400 bg-rose-50") : "border-slate-200 bg-slate-50/60";
-            return `
-              <div class="p-3 rounded-xl border ${borderCls} grid grid-cols-1 md:grid-cols-12 gap-2 items-center text-xs sm:text-sm">
-                <div class="md:col-span-7 font-semibold text-slate-800">${pIdx + 1}. ${pair.left}</div>
-                <div class="md:col-span-5">
-                  <select ${isSubmitted ? "disabled" : ""} onchange="window.recordMatchingAnswer('${prefix}', ${idx}, ${pIdx}, this.value)"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold text-pesantren-900">
-                    <option value="">-- Pilih Pasangan Jawaban --</option>
-                    ${rightOpts.map(ro => `<option value="${ro.replace(/"/g, "&quot;")}" ${chosen === ro ? "selected" : ""}>${ro.replace(/\$/g, "")}</option>`).join("")}
-                  </select>
+  const ansMap = (savedAnswer && typeof savedAnswer === "object") ? savedAnswer : {};
+  const rightOpts = q.pairs.map(p => p.right);
+
+  bodyHTML = `
+    <div class="space-y-3 mt-3">
+      ${q.pairs.map((p, pIdx) => {
+        const chosen = ansMap[pIdx] || "";
+        const dropdownId = `match-dd-${prefix}-${qIdx}-${pIdx}`;
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-slate-200 bg-slate-50">
+            <div class="font-medium text-slate-800">${p.left}</div>
+            
+            <div class="relative min-w-[200px]" id="${dropdownId}-container">
+              <button type="button"
+                onclick="toggleMatchDropdown('${dropdownId}')"
+                class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm bg-white border border-slate-300 rounded-md hover:border-blue-500 focus:outline-none">
+                <span id="${dropdownId}-label" class="truncate">${chosen ? chosen : "-- Pilih pasangan --"}</span>
+                <span class="text-slate-400 text-xs">▼</span>
+              </button>
+
+              <div id="${dropdownId}"
+                class="hidden absolute right-0 z-20 mt-1 w-full min-w-[220px] max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-lg">
+                <div onclick="selectMatchOption('${prefix}', ${qIdx}, ${pIdx}, '', '${dropdownId}')"
+                  class="px-3 py-2 text-sm text-slate-500 hover:bg-slate-100 cursor-pointer border-b border-slate-100">
+                  -- Pilih pasangan --
                 </div>
+                ${rightOpts.map(ro => `
+                  <div onclick="selectMatchOption('${prefix}', ${qIdx}, ${pIdx}, '${ro.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${dropdownId}')"
+                    class="px-3 py-2 text-sm hover:bg-blue-50 cursor-pointer ${chosen === ro ? 'bg-blue-100 font-semibold' : ''}">
+                    ${ro}
+                  </div>
+                `).join("")}
               </div>
-            `;
-          }).join("") + `</div>`;
-        }
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
 
         const explanationBox = isSubmitted ? `
           <div class="mt-4 p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-slate-800">
@@ -4545,23 +4566,63 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       function recordAnswer(prefix, qIdx, val) {
         if (prefix === "quiz") quizState.userAnswers[qIdx] = val; else sumatifState.userAnswers[qIdx] = val;
       }
+      
       function recordPgkAnswer(prefix, qIdx, sIdx, boolVal) {
         const target = prefix === "quiz" ? quizState.userAnswers : sumatifState.userAnswers;
         if (!Array.isArray(target[qIdx])) target[qIdx] = [];
         target[qIdx][sIdx] = boolVal;
       }
+      
       function recordMcmaAnswer(prefix, qIdx, oIdx, isChecked) {
         const target = prefix === "quiz" ? quizState.userAnswers : sumatifState.userAnswers;
         const cur = new Set(Array.isArray(target[qIdx]) ? target[qIdx] : []);
         if (isChecked) cur.add(oIdx); else cur.delete(oIdx);
         target[qIdx] = Array.from(cur);
       }
+      
       function recordMatchingAnswer(prefix, qIdx, pIdx, rightVal) {
         const target = prefix === "quiz" ? quizState.userAnswers : sumatifState.userAnswers;
         if (!target[qIdx] || typeof target[qIdx] !== "object") target[qIdx] = {};
         target[qIdx][pIdx] = rightVal;
       }
 
+function toggleMatchDropdown(dropdownId) {
+        document.querySelectorAll('[id^="match-dd-"]:not([id$="-container"])').forEach(el => {
+          if (el.id !== dropdownId) el.classList.add("hidden");
+        });
+        const menu = document.getElementById(dropdownId);
+        if (menu) menu.classList.toggle("hidden");
+      }
+
+      function selectMatchOption(prefix, qIdx, pIdx, rightVal, dropdownId) {
+        // 1. Simpan jawaban memakai fungsi bawaan Anda
+        recordMatchingAnswer(prefix, qIdx, pIdx, rightVal);
+
+        // 2. Perbarui teks pada tombol dropdown yang diklik
+        const labelEl = document.getElementById(`${dropdownId}-label`);
+        if (labelEl) {
+          labelEl.innerHTML = rightVal ? rightVal : "-- Pilih pasangan --";
+        }
+
+        // 3. Tutup menu dropdown
+        const menu = document.getElementById(dropdownId);
+        if (menu) menu.classList.add("hidden");
+
+        // 4. Render ulang KaTeX pada tombol agar matriks langsung rapi
+        if (typeof renderMathSafely === "function") {
+          renderMathSafely(labelEl);
+        }
+      }
+
+      // Tutup dropdown otomatis jika klik di luar menu
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest('[id^="match-dd-"][id$="-container"]')) {
+          document.querySelectorAll('[id^="match-dd-"]:not([id$="-container"])').forEach(el => {
+            el.classList.add("hidden");
+          });
+        }
+      });
+      
       // =========================================================================
       // 13. KUIS MATEMATIKA (40 PERTEMUAN)
       // =========================================================================
