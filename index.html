@@ -4479,7 +4479,10 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
           }).join("") + `</div>`;
         } else if (q.type === "matching") {
   const ansMap = (userAns && typeof userAns === "object") ? userAns : {};
-  const rightOpts = q.pairs.map(p => p.right);
+  // Gunakan rightOptions yang sudah diacak di cloneAndShuffleQuestion
+  const rightOpts = Array.isArray(q.rightOptions) && q.rightOptions.length
+    ? q.rightOptions
+    : q.pairs.map(p => p.right);
 
   bodyHTML = `
     <div class="space-y-3 mt-3">
@@ -4491,21 +4494,21 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
             <div class="font-medium text-slate-800">${p.left}</div>
             
             <div class="relative min-w-[200px]" id="${dropdownId}-container">
-              <button type="button"
-                onclick="toggleMatchDropdown('${dropdownId}')"
-                class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm bg-white border border-slate-300 rounded-md hover:border-blue-500 focus:outline-none">
+              <button type="button" ${isSubmitted ? "disabled" : ""}
+                onclick="window.toggleMatchDropdown('${dropdownId}')"
+                class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-sm bg-white border border-slate-300 rounded-md hover:border-blue-500 focus:outline-none ${isSubmitted ? 'opacity-80 cursor-not-allowed' : ''}">
                 <span id="${dropdownId}-label" class="truncate">${chosen ? chosen : "-- Pilih pasangan --"}</span>
                 <span class="text-slate-400 text-xs">▼</span>
               </button>
 
               <div id="${dropdownId}"
                 class="hidden absolute right-0 z-20 mt-1 w-full min-w-[220px] max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-md shadow-lg">
-                <div onclick="selectMatchOption('${prefix}', ${idx}, ${pIdx}, '', '${dropdownId}')"
+                <div onclick="window.selectMatchOption('${prefix}', ${idx}, ${pIdx}, -1, '${dropdownId}')"
                   class="px-3 py-2 text-sm text-slate-500 hover:bg-slate-100 cursor-pointer border-b border-slate-100">
                   -- Pilih pasangan --
                 </div>
-                ${rightOpts.map(ro => `
-                  <div onclick="selectMatchOption('${prefix}', ${idx}, ${pIdx}, '${ro.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', '${dropdownId}')"
+                ${rightOpts.map((ro, roIdx) => `
+                  <div onclick="window.selectMatchOption('${prefix}', ${idx}, ${pIdx}, ${roIdx}, '${dropdownId}')"
                     class="px-3 py-2 text-sm hover:bg-blue-50 cursor-pointer ${chosen === ro ? 'bg-blue-100 font-semibold' : ''}">
                     ${ro}
                   </div>
@@ -4594,34 +4597,35 @@ function toggleMatchDropdown(dropdownId) {
         if (menu) menu.classList.toggle("hidden");
       }
 
-      function selectMatchOption(prefix, qIdx, pIdx, rightVal, dropdownId) {
-        // 1. Simpan jawaban memakai fungsi bawaan Anda
-        recordMatchingAnswer(prefix, qIdx, pIdx, rightVal);
+      function selectMatchOption(prefix, qIdx, pIdx, roIdx, dropdownId) {
+  // 1. Ambil objek soal dari kuis atau sumatif
+  const qList = prefix === "quiz" ? quizState.questions : sumatifState.questions;
+  const q = qList[qIdx];
+  const rightOpts = (q && Array.isArray(q.rightOptions) && q.rightOptions.length)
+    ? q.rightOptions
+    : (q ? q.pairs.map(p => p.right) : []);
 
-        // 2. Perbarui teks pada tombol dropdown yang diklik
-        const labelEl = document.getElementById(`${dropdownId}-label`);
-        if (labelEl) {
-          labelEl.innerHTML = rightVal ? rightVal : "-- Pilih pasangan --";
-        }
+  // 2. Ambil teks jawaban berdasarkan indeks (-1 berarti reset kosong)
+  const rightVal = (roIdx >= 0 && rightOpts[roIdx] !== undefined) ? rightOpts[roIdx] : "";
 
-        // 3. Tutup menu dropdown
-        const menu = document.getElementById(dropdownId);
-        if (menu) menu.classList.add("hidden");
+  // 3. Simpan jawaban
+  recordMatchingAnswer(prefix, qIdx, pIdx, rightVal);
 
-        // 4. Render ulang KaTeX pada tombol agar matriks langsung rapi
-        if (typeof renderMathSafely === "function") {
-          renderMathSafely(labelEl);
-        }
-      }
+  // 4. Tampilkan teks jawaban yang dipilih pada tombol dropdown
+  const labelEl = document.getElementById(`${dropdownId}-label`);
+  if (labelEl) {
+    labelEl.textContent = rightVal ? rightVal : "-- Pilih pasangan --";
+  }
 
-      // Tutup dropdown otomatis jika klik di luar menu
-      document.addEventListener("click", (e) => {
-        if (!e.target.closest('[id^="match-dd-"][id$="-container"]')) {
-          document.querySelectorAll('[id^="match-dd-"]:not([id$="-container"])').forEach(el => {
-            el.classList.add("hidden");
-          });
-        }
-      });
+  // 5. Tutup menu dropdown
+  const menu = document.getElementById(dropdownId);
+  if (menu) menu.classList.add("hidden");
+
+  // 6. Render ulang KaTeX pada label tombol
+  if (typeof renderMathSafely === "function" && labelEl) {
+    renderMathSafely(labelEl);
+  }
+}
       
       // =========================================================================
       // 13. KUIS MATEMATIKA (40 PERTEMUAN)
