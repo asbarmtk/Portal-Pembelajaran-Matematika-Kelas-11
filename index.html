@@ -4095,9 +4095,12 @@ const PetaHalaman = {
               <p class="font-semibold text-slate-900">1) Jelaskan makna rumus inti ${m.formula} pada topik <em>${m.title}</em>, lalu selesaikan: ${lkpdQ.a1}</p>
               <textarea rows="4" oninput="window.saveLkpdField(${m.id}, 'ans1', this.value)" placeholder="Tuliskan jawaban Aktivitas 1 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd1}</textarea>
             <div id="lkpd-preview-${m.id}-ans1" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${m.id}_ans1`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans1`]) : <span class="text-slate-400 italic text-[11px]">
-  Tips: Ketik <b>[[1,2],[3,4]]</b> atau <b>[1 2; 3 4]</b> untuk matriks, <b>|1 2; 3 4|</b> untuk determinan, <b>a/b</b> untuk pecahan, <b>x^2</b> untuk pangkat, <b>sqrt(x)</b> untuk akar.
-</span>}
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans1`]
+  ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans1`])
+  : `<span class="text-slate-400 italic text-[11px]">
+      Tips: Ketik <b>[[1,2],[3,4]]</b> atau <b>[1 2; 3 4]</b> untuk matriks, <b>|1 2; 3 4|</b> untuk determinan, <b>a/b</b> untuk pecahan, <b>x^2</b> untuk pangkat, <b>sqrt(x)</b> untuk akar.
+    </span>`
+}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
@@ -4105,9 +4108,12 @@ const PetaHalaman = {
               <p class="font-semibold text-slate-900">2) Analisis dan tuliskan langkah penyelesaian lengkap untuk: ${lkpdQ.a2}</p>
               <textarea rows="5" oninput="window.saveLkpdField(${m.id}, 'ans2', this.value)" placeholder="Tuliskan jawaban Aktivitas 2 di sini..." class="w-full p-3 rounded-xl border border-slate-300 text-xs sm:text-sm">${savedLkpd2}</textarea>
             <div id="lkpd-preview-${m.id}-ans2" class="mt-1.5 p-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs min-h-[38px]">
-            ${cachedEdits[`lkpd_xi_p${m.id}_ans2`] ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans2`]) : <span class="text-slate-400 italic text-[11px]">
-  Tips: Ketik <b>[[1,2],[3,4]]</b> atau <b>[1 2; 3 4]</b> untuk matriks, <b>|1 2; 3 4|</b> untuk determinan, <b>a/b</b> untuk pecahan, <b>x^2</b> untuk pangkat, <b>sqrt(x)</b> untuk akar.
-</span>}
+            ${cachedEdits[`lkpd_xi_p${m.id}_ans2`]
+  ? convertMathTextToLatex(cachedEdits[`lkpd_xi_p${m.id}_ans2`])
+  : `<span class="text-slate-400 italic text-[11px]">
+      Tips: Ketik <b>[[1,2],[3,4]]</b> atau <b>[1 2; 3 4]</b> untuk matriks, <b>|1 2; 3 4|</b> untuk determinan, <b>a/b</b> untuk pecahan, <b>x^2</b> untuk pangkat, <b>sqrt(x)</b> untuk akar.
+    </span>`
+}
             </div>
             </div>
             <div class="p-5 rounded-2xl border border-slate-300 space-y-2.5">
@@ -4134,6 +4140,7 @@ const PetaHalaman = {
   if (field === "student" && value.trim()) localStorage.setItem("studentName", value.trim());
   if (field === "class" && value.trim()) localStorage.setItem("studentClass", value.trim());
 }
+     
       function convertMathTextToLatex(text) {
   if (!text) return "";
   let s = text
@@ -4183,9 +4190,9 @@ const PetaHalaman = {
   s = s.replace(/([a-zA-Z0-9^]+)\s*\/\s*\(([^()]+)\)/g, "\\frac{$1}{$2}");
   s = s.replace(/([a-zA-Z0-9]+)\s*\/\s*([a-zA-Z0-9]+)/g, "\\frac{$1}{$2}");
 
-  // 2. Pangkat otomatis: x^(2n+1) atau x^2
+  // 2. Pangkat otomatis: x^(2n+1) -> x^{2n+1}, x^2+1 -> x^{2}+1
   s = s.replace(/\^\(([^()]+)\)/g, "^{$1}");
-  s = s.replace(/\^([a-zA-Z0-9+-]+)/g, "^{$1}");
+  s = s.replace(/\^([a-zA-Z0-9]+)/g, "^{$1}");
 
   // 3. Akar otomatis: sqrt(x+1), akar(25), √(x+1), √16, cbrt(8)
   s = s.replace(/\b(?:sqrt|akar)\s*\(([^)]+)\)/gi, "\\sqrt{$1}");
