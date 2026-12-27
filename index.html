@@ -4219,7 +4219,9 @@ function updateLkpdMathPreview(meetingId, field, value) {
   const previewEl = document.getElementById(`lkpd-preview-${meetingId}-${field}`);
   if (!previewEl) return;
   if (!value.trim()) {
-    previewEl.innerHTML = `<span class="text-slate-400 italic text-[11px]">Pratinjau rumus (pangkat ^ & per susun /) akan muncul di sini...</span>`;
+    previewEl.innerHTML = `<span class="text-slate-400 italic text-[11px]">
+  Tips: Ketik <b>[[1,2],[3,4]]</b> atau <b>[1 2; 3 4]</b> untuk matriks, <b>|1 2; 3 4|</b> untuk determinan, <b>a/b</b> untuk pecahan, <b>x^2</b> untuk pangkat, <b>sqrt(x)</b> untuk akar.
+</span>`;
     return;
   }
   previewEl.innerHTML = convertMathTextToLatex(value);
