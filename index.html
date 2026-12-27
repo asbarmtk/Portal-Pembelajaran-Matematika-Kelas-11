@@ -4590,12 +4590,12 @@ window.updateLkpdMathPreview = updateLkpdMathPreview;
       }
 
 function toggleMatchDropdown(dropdownId) {
-        document.querySelectorAll('[id^="match-dd-"]:not([id$="-container"])').forEach(el => {
-          if (el.id !== dropdownId) el.classList.add("hidden");
-        });
-        const menu = document.getElementById(dropdownId);
-        if (menu) menu.classList.toggle("hidden");
-      }
+  document.querySelectorAll('[id^="match-dd-"]:not([id$="-container"]):not([id$="-label"])').forEach(el => {
+    if (el.id !== dropdownId) el.classList.add("hidden");
+  });
+  const menu = document.getElementById(dropdownId);
+  if (menu) menu.classList.toggle("hidden");
+}
 
       function selectMatchOption(prefix, qIdx, pIdx, roIdx, dropdownId) {
   // 1. Ambil objek soal dari kuis atau sumatif
