@@ -6785,11 +6785,12 @@ if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
   if (document.readyState !== "loading") buatAtauTampilkanOverlay();
 }
 
-// === 1. TAMBAHKAN FLAG & HELPER DI SINI ===
+// === FLAG & HELPER PENGECUALIAN ===
 window.ignoreLeaveDetection = false;
 window.ignoreLeaveTimer = null;
+window.isRefreshing = false;
 
-window.allowTemporaryLeave = function(durationMs = 15000) {
+window.allowTemporaryLeave = function(durationMs = 60000) {
   window.ignoreLeaveDetection = true;
   if (window.ignoreLeaveTimer) clearTimeout(window.ignoreLeaveTimer);
   window.ignoreLeaveTimer = setTimeout(() => {
@@ -6797,47 +6798,39 @@ window.allowTemporaryLeave = function(durationMs = 15000) {
   }, durationMs);
 };
 
-// Fungsi pengecekan apakah sedang ujian/kuis
-function isUjianSedangBerlangsung() {
-  const kuisAktif = document.getElementById('tab-kuis') && !document.getElementById('tab-kuis').classList.contains('hidden');
-  const sumatifAktif = document.getElementById('tab-sumatif') && !document.getElementById('tab-sumatif').classList.contains('hidden');
-  
-  return Boolean(window.isExamRunning || (kuisAktif && window.quizStarted) || (sumatifAktif && window.sumatifStarted));
-}
+// Tandai sedang refresh agar tidak dianggap pelanggaran saat di luar ujian
+window.addEventListener("beforeunload", () => {
+  if (typeof isExamLocked === "function" ? !isExamLocked() : true) {
+    window.isRefreshing = true;
+  }
+});
 
-// === 2. PERBARUI DETEKSI VISIBILITYCHANGE ===
-// Deteksi saat siswa berpindah tab atau minimize browser
+// === DETEKSI PINDAH TAB / MINIMIZE DI SEMUA TAB ===
 document.addEventListener("visibilitychange", () => {
-  // Jangan hitung pelanggaran jika siswa belum login
+  // 1. Jangan hitung jika siswa belum login
   if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
     return;
   }
 
-  // Jangan hitung pelanggaran jika sedang TIDAK ujian
-  if (!isUjianSedangBerlangsung()) {
+  // 2. Kecualikan saat refresh halaman di luar ujian
+  if (window.isRefreshing) {
     return;
   }
 
-  // Jangan hitung pelanggaran jika sedang dalam izin sementara (pilih file / buka Drive)
+  // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
   if (window.ignoreLeaveDetection) {
     return;
   }
 
+  // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
   if (document.hidden) {
     catatPelanggaran();
   } else {
-    // Saat kembali ke website, reset flag izin setelah 1 detik
-    setTimeout(() => { window.ignoreLeaveDetection = false; }, 1000);
+    // Saat kembali ke website, reset izin sementara setelah 1 detik
+    setTimeout(() => {
+      window.ignoreLeaveDetection = false;
+    }, 1000);
   }
-});
-    
-window.addEventListener('beforeunload', (e) => {
-  // Hanya blokir / beri peringatan jika ujian sedang berlangsung
-  if (!isUjianSedangBerlangsung()) {
-    return undefined;
-  }
-  e.preventDefault();
-  e.returnValue = '';
 });
     </script>
   <script>
