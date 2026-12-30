@@ -4957,6 +4957,17 @@ function getQuizQuestionsForMeeting(meetingId) {
         } catch (e) {}
       }
 
+window.ignoreLeaveDetection = false;
+let tempLeaveTimer = null;
+
+window.allowTemporaryLeave = function (ms = 30000) {
+  window.ignoreLeaveDetection = true;
+  clearTimeout(tempLeaveTimer);
+  tempLeaveTimer = setTimeout(() => {
+    window.ignoreLeaveDetection = false;
+  }, ms);
+};
+      
       function triggerExamViolation(reasonText) {
         if (!isExamLocked() || !examLockConfig.detectTabSwitch) return;
         const now = Date.now();
@@ -6505,20 +6516,24 @@ function downloadFromPreviewDOCX() {
       }
 
       // 1. Deteksi keluar dari tab / minimize browser
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden && isExamLocked()) {
-          registerExamViolation("Berpindah tab atau meminimalkan browser");
-          saveExamLockSession();
-        }
-      });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && isExamLocked() && !window.ignoreLeaveDetection) {
+    triggerExamViolation("Berpindah tab atau meminimalkan browser");
+    saveExamLockSession();
+  }
+});
 
-      // 2. Deteksi kehilangan fokus jendela (Alt+Tab / klik aplikasi lain)
-      window.addEventListener("blur", () => {
-        if (isExamLocked()) {
-          registerExamViolation("Keluar dari fokus jendela ujian");
-          saveExamLockSession();
-        }
-      });
+// 2. Deteksi kehilangan fokus jendela (Alt+Tab / klik aplikasi lain)
+window.addEventListener("blur", () => {
+  // Jika yang diklik adalah link (<a>) di dalam halaman/tab website, abaikan
+  const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
+  if (activeTag === "a" || activeTag === "button") return;
+
+  if (isExamLocked() && !window.ignoreLeaveDetection) {
+    triggerExamViolation("Keluar dari fokus jendela ujian");
+    saveExamLockSession();
+  }
+});
 
       // 3. Deteksi menekan tombol ESC atau F5 / Ctrl+R (Refresh)
       document.addEventListener("keydown", (e) => {
@@ -6527,7 +6542,7 @@ function downloadFromPreviewDOCX() {
         // Tombol ESC
         if (e.key === "Escape" || e.keyCode === 27) {
           e.preventDefault();
-          registerExamViolation("Menekan tombol ESC");
+          triggerExamViolation("Menekan tombol ESC");
           saveExamLockSession();
         }
 
@@ -6537,7 +6552,7 @@ function downloadFromPreviewDOCX() {
           ((e.ctrlKey || e.metaKey) && (e.key === "r" || e.key === "R"))
         ) {
           e.preventDefault();
-          registerExamViolation("Mencoba me-refresh halaman ujian (F5 / Ctrl+R)");
+          triggerExamViolation("Mencoba me-refresh halaman ujian (F5 / Ctrl+R)");
           saveExamLockSession();
         }
       });
@@ -6549,7 +6564,7 @@ function downloadFromPreviewDOCX() {
           examLockConfig.fullscreenAndAntiCopy &&
           !document.fullscreenElement
         ) {
-          registerExamViolation("Keluar dari mode layar penuh (Fullscreen)");
+          triggerExamViolation("Keluar dari mode layar penuh (Fullscreen)");
           saveExamLockSession();
         }
       });
@@ -6620,7 +6635,7 @@ function downloadFromPreviewDOCX() {
 
             // Beri jeda singkat agar modal & UI siap, lalu catat refresh sebagai pelanggaran
             setTimeout(() => {
-              registerExamViolation("Me-refresh (memuat ulang) halaman ujian");
+              triggerExamViolation("Me-refresh (memuat ulang) halaman ujian");
               saveExamLockSession();
             }, 500);
           }
