@@ -6927,33 +6927,136 @@ window.addEventListener("beforeunload", () => {
   }
 });
 
-// === DETEKSI PINDAH TAB / MINIMIZE DI SEMUA TAB ===
-document.addEventListener("visibilitychange", () => {
-  // 1. Jangan hitung jika siswa belum login
-  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
-    return;
-  }
+function acknowledgeExamViolation() {
+        const vModal = document.getElementById("exam-violation-modal");
+        if (vModal) {
+          vModal.classList.add("hidden");
+          vModal.classList.remove("flex");
+        }
+        enterExamFullscreenSafely();
+      }
 
-  // 2. Kecualikan saat refresh halaman di luar ujian
-  if (window.isRefreshing) {
-    return;
-  }
-
-  // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
-  if (window.ignoreLeaveDetection) {
-    return;
-  }
-
-  // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
-  if (document.hidden) {
-    catatPelanggaran();
-  } else {
-    // Saat kembali ke website, reset izin sementara setelah 1 detik
-    setTimeout(() => {
+      // =========================================================================
+      // DETEKSI PINDAH TAB, SPLIT-SCREEN & JENDELA CHROME BARU (UJIAN & NON-UJIAN)
+      // =========================================================================
       window.ignoreLeaveDetection = false;
-    }, 1000);
-  }
-});
+      window.allowTemporaryLeave = function (ms = 20000) {
+        window.ignoreLeaveDetection = true;
+        clearTimeout(window._tempLeaveTimer);
+        window._tempLeaveTimer = setTimeout(() => {
+          window.ignoreLeaveDetection = false;
+        }, ms);
+      };
+
+      let lastGlobalLeaveAlert = 0;
+      let isSplitScreenWarned = false;
+
+      function handleActivityLeave(reasonText, logStatusText) {
+        // 1. Jangan hitung jika siswa belum login
+        if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
+          return;
+        }
+        // 2. Kecualikan saat refresh halaman di luar ujian
+        if (window.isRefreshing) {
+          return;
+        }
+        // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
+        if (window.ignoreLeaveDetection) {
+          return;
+        }
+
+        const now = Date.now();
+        // Debounce agar event blur + visibilitychange + resize tidak terhitung ganda
+        if (now - lastGlobalLeaveAlert < 1800) return;
+        lastGlobalLeaveAlert = now;
+
+        // Jika fungsi catatPelanggaran() dari kode Anda tersedia, jalankan
+        if (typeof catatPelanggaran === "function") {
+          catatPelanggaran();
+        }
+
+        // 1. Jika sedang ujian TKA berlangsung -> hitung sebagai pelanggaran ujian
+        if (typeof isExamLocked === "function" && isExamLocked()) {
+          if (typeof kirimLogAktivitas === "function") {
+            kirimLogAktivitas("Pelanggaran Ujian TKA", reasonText, `Ujian (${sumatifState.violations + 1}/${examLockConfig.maxViolations})`);
+          }
+          if (typeof triggerExamViolation === "function") triggerExamViolation(reasonText);
+          return;
+        }
+
+        // 2. Jika TIDAK sedang ujian -> tetap catat log & tampilkan peringatan
+        if (typeof kirimLogAktivitas === "function") {
+          kirimLogAktivitas("Aktivitas Layar", reasonText, logStatusText || "Peringatan Split-Screen / Jendela Baru");
+        }
+        if (typeof playViolationBeep === "function") playViolationBeep();
+        if (typeof showToast === "function") showToast(`⚠️ ${reasonText}`, "🚨");
+      }
+
+      // === DETEKSI PINDAH TAB / MINIMIZE DI SEMUA TAB ===
+      document.addEventListener("visibilitychange", () => {
+        // 1. Jangan hitung jika siswa belum login
+        if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
+          return;
+        }
+
+        // 2. Kecualikan saat refresh halaman di luar ujian
+        if (window.isRefreshing) {
+          return;
+        }
+
+        // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
+        if (window.ignoreLeaveDetection) {
+          return;
+        }
+
+        // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
+        if (document.hidden) {
+          handleActivityLeave(
+            "Terdeteksi berpindah tab browser atau membuka aplikasi lain!",
+            "Pindah Tab (Non-Ujian)"
+          );
+        } else {
+          // Saat kembali ke website, reset izin sementara setelah 1 detik
+          setTimeout(() => {
+            window.ignoreLeaveDetection = false;
+          }, 1000);
+        }
+      });
+
+      // Deteksi membuka jendela Google Chrome baru / klik aplikasi di sebelah (split-screen)
+      window.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (!document.hasFocus()) {
+            handleActivityLeave(
+              "Terdeteksi membuka jendela Google Chrome baru atau memindahkan fokus keluar dari website!",
+              "Keluar Fokus / Jendela Baru (Non-Ujian)"
+            );
+          }
+        }, 250);
+      });
+
+      // Deteksi membagi dua layar website (Split-Screen) berdasarkan lebar jendela vs layar penuh
+      function checkSplitScreenViolation() {
+        const screenW = window.screen.availWidth || window.screen.width;
+        const winW = window.outerWidth || window.innerWidth;
+        // Hanya aktif pada layar desktop/tablet lebar (> 900px) agar HP normal tidak terkena
+        const isDesktopScreen = screenW >= 900;
+        const isSplitNow = isDesktopScreen && (winW < screenW * 0.78);
+
+        if (isSplitNow && !isSplitScreenWarned) {
+          isSplitScreenWarned = true;
+          handleActivityLeave(
+            "Terdeteksi membagi dua layar (Split-Screen)! Harap maksimalkan kembali jendela browser.",
+            "Split-Screen Terdeteksi (Non-Ujian)"
+          );
+        } else if (!isSplitNow) {
+          isSplitScreenWarned = false;
+        }
+      }
+
+      window.addEventListener("resize", () => {
+        clearTimeout(window._resizeCheckTimer);
+        window._resizeCheckTim
     </script>
   <script>
     
