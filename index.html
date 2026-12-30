@@ -6984,72 +6984,117 @@ function acknowledgeExamViolation() {
       }
 
       // === DETEKSI PINDAH TAB / MINIMIZE DI SEMUA TAB ===
-      document.addEventListener("visibilitychange", () => {
-        // 1. Jangan hitung jika siswa belum login
-        if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
-          return;
-        }
+document.addEventListener("visibilitychange", () => {
+  // 1. Jangan hitung jika siswa belum login
+  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
+    return;
+  }
 
-        // 2. Kecualikan saat refresh halaman di luar ujian
-        if (window.isRefreshing) {
-          return;
-        }
+  // 2. Kecualikan saat refresh halaman di luar ujian
+  if (window.isRefreshing) {
+    return;
+  }
 
-        // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
-        if (window.ignoreLeaveDetection) {
-          return;
-        }
+  // 3. Kecualikan saat memilih file tugas atau membuka Google Drive / Link
+  if (window.ignoreLeaveDetection) {
+    return;
+  }
 
-        // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
-        if (document.hidden) {
-          handleActivityLeave(
-            "Terdeteksi berpindah tab browser atau membuka aplikasi lain!",
-            "Pindah Tab (Non-Ujian)"
-          );
-        } else {
-          // Saat kembali ke website, reset izin sementara setelah 1 detik
-          setTimeout(() => {
-            window.ignoreLeaveDetection = false;
-          }, 1000);
-        }
-      });
+  // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
+  if (document.hidden) {
+    handleActivityLeave(
+      "Terdeteksi berpindah tab browser atau membuka aplikasi lain!",
+      "Pindah Tab (Non-Ujian)"
+    );
+  } else {
+    // Saat kembali ke website, reset izin sementara setelah 1 detik
+    setTimeout(() => {
+      window.ignoreLeaveDetection = false;
+    }, 1000);
+  }
+});
 
-      // Deteksi membuka jendela Google Chrome baru / klik aplikasi di sebelah (split-screen)
-      window.addEventListener("blur", () => {
-        setTimeout(() => {
-          if (!document.hasFocus()) {
-            handleActivityLeave(
-              "Terdeteksi membuka jendela Google Chrome baru atau memindahkan fokus keluar dari website!",
-              "Keluar Fokus / Jendela Baru (Non-Ujian)"
-            );
-          }
-        }, 250);
-      });
+// Deteksi membuka jendela Google Chrome baru / klik aplikasi di sebelah (split-screen)
+window.addEventListener("blur", () => {
+  setTimeout(() => {
+    if (!document.hasFocus()) {
+      handleActivityLeave(
+        "Terdeteksi membuka jendela Google Chrome baru atau memindahkan fokus keluar dari website!",
+        "Keluar Fokus / Jendela Baru (Non-Ujian)"
+      );
+    }
+  }, 250);
+});
 
-      // Deteksi membagi dua layar website (Split-Screen) berdasarkan lebar jendela vs layar penuh
-      function checkSplitScreenViolation() {
-        const screenW = window.screen.availWidth || window.screen.width;
-        const winW = window.outerWidth || window.innerWidth;
-        // Hanya aktif pada layar desktop/tablet lebar (> 900px) agar HP normal tidak terkena
-        const isDesktopScreen = screenW >= 900;
-        const isSplitNow = isDesktopScreen && (winW < screenW * 0.78);
+// === [BARU] 1. PENGECUALIAN SAAT KLIK LINK DI WEBSITE ===
+document.addEventListener(
+  "click",
+  (e) => {
+    const target = e.target.closest("a, button, [role='button'], [data-allow-leave]");
+    if (!target) return;
 
-        if (isSplitNow && !isSplitScreenWarned) {
-          isSplitScreenWarned = true;
-          handleActivityLeave(
-            "Terdeteksi membagi dua layar (Split-Screen)! Harap maksimalkan kembali jendela browser.",
-            "Split-Screen Terdeteksi (Non-Ujian)"
-          );
-        } else if (!isSplitNow) {
-          isSplitScreenWarned = false;
-        }
-      }
+    const href = (target.getAttribute("href") || "").trim();
+    const text = (target.textContent || "").toLowerCase();
+    const isLinkElement =
+      target.tagName === "A" ||
+      (href && href !== "#" && !href.startsWith("javascript:")) ||
+      text.includes("link") ||
+      target.hasAttribute("data-allow-leave");
 
-      window.addEventListener("resize", () => {
-        clearTimeout(window._resizeCheckTimer);
-        window._resizeCheckTimer = setTimeout(checkSplitScreenViolation, 400);
-      });
-    </script>
+    if (isLinkElement) {
+      window.ignoreLeaveDetection = true;
+      clearTimeout(window._ignoreLeaveTimer);
+      // Beri jeda 5 detik agar membuka tab baru/Drive tidak terhitung pelanggaran
+      window._ignoreLeaveTimer = setTimeout(() => {
+        window.ignoreLeaveDetection = false;
+      }, 5000);
+    }
+  },
+  true
+);
+
+// === [BARU] 2. DETEKSI TOMBOL / SHORTCUT SPLIT-SCREEN ===
+window.addEventListener("keydown", (e) => {
+  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) return;
+
+  const isWinKey = e.metaKey; // Tombol Windows / Command
+  const isArrow = e.key === "ArrowLeft" || e.key === "ArrowRight";
+
+  if (isWinKey && isArrow) {
+    handleActivityLeave(
+      "Terdeteksi menekan tombol pintasan Split-Screen (Win + Panah)!",
+      "Tombol Split-Screen (Non-Ujian)"
+    );
+  }
+});
+
+// === [DIPERBARUI] 3. DETEKSI PERUBAHAN UKURAN LAYAR (SPLIT-SCREEN) ===
+function checkSplitScreenViolation() {
+  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) return;
+  if (window.ignoreLeaveDetection) return;
+
+  const screenW = window.screen.availWidth || window.screen.width;
+  const winW = window.outerWidth || window.innerWidth;
+  // Hanya aktif pada layar desktop/tablet lebar (> 900px) agar HP normal tidak terkena
+  const isDesktopScreen = screenW >= 900;
+  // Dianggap split-screen jika lebar jendela kurang dari 80% layar penuh
+  const isSplitNow = isDesktopScreen && winW < screenW * 0.8;
+
+  if (isSplitNow && !isSplitScreenWarned) {
+    isSplitScreenWarned = true;
+    handleActivityLeave(
+      "Terdeteksi membagi dua layar (Split-Screen)! Harap maksimalkan kembali jendela browser.",
+      "Split-Screen Terdeteksi (Non-Ujian)"
+    );
+  } else if (!isSplitNow) {
+    isSplitScreenWarned = false;
+  }
+}
+
+window.addEventListener("resize", () => {
+  clearTimeout(window._resizeCheckTimer);
+  window._resizeCheckTimer = setTimeout(checkSplitScreenViolation, 200);
+});
     
 // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK11AB"; // <-- Ganti dengan password/token khusus Anda
