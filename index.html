@@ -6912,7 +6912,7 @@ window.ignoreLeaveDetection = false;
 window.ignoreLeaveTimer = null;
 window.isRefreshing = false;
 
-window.allowTemporaryLeave = function(durationMs = 60000) {
+window.allowTemporaryLeave = function(durationMs = 30000) {
   window.ignoreLeaveDetection = true;
   if (window.ignoreLeaveTimer) clearTimeout(window.ignoreLeaveTimer);
   window.ignoreLeaveTimer = setTimeout(() => {
@@ -6939,15 +6939,6 @@ function acknowledgeExamViolation() {
       // =========================================================================
       // DETEKSI PINDAH TAB, SPLIT-SCREEN & JENDELA CHROME BARU (UJIAN & NON-UJIAN)
       // =========================================================================
-      window.ignoreLeaveDetection = false;
-      window.allowTemporaryLeave = function (ms = 20000) {
-        window.ignoreLeaveDetection = true;
-        clearTimeout(window._tempLeaveTimer);
-        window._tempLeaveTimer = setTimeout(() => {
-          window.ignoreLeaveDetection = false;
-        }, ms);
-      };
-
       let lastGlobalLeaveAlert = 0;
       let isSplitScreenWarned = false;
 
@@ -7056,9 +7047,9 @@ function acknowledgeExamViolation() {
 
       window.addEventListener("resize", () => {
         clearTimeout(window._resizeCheckTimer);
-        window._resizeCheckTim
+        window._resizeCheckTimer = setTimeout(checkSplitScreenViolation, 400);
+      });
     </script>
-  <script>
     
 // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK11AB"; // <-- Ganti dengan password/token khusus Anda
