@@ -307,7 +307,7 @@
         <p class="text-xs text-slate-600 mb-3 leading-relaxed">
           Masukkan PIN Guru untuk mengaktifkan pengeditan halaman utama, penyuntingan modul/bahan ajar/LKPD, bank soal kuis & tes sumatif, serta unggah file dokumen (Default PIN: <span class="font-mono font-bold text-pesantren-800">111111</span> atau <span class="font-mono font-bold text-pesantren-800">150820</span>).
         </p>
-        <input type="password" id="teacher-pin-input" maxlength="10" placeholder="Masukkan PIN Guru..." class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-pesantren-600 focus:ring-2 focus:ring-pesantren-200 outline-none text-sm font-mono tracking-widest mb-2" onkeydown="if(event.key==='Enter') window.verifyTeacherPin()" />
+        <input type="password" id="teacher-pin-input" autocomplete="new-password" name="pin_guru_tidak_simpan" maxlength="10" placeholder="Masukkan PIN Guru..." class="..." onkeydown="if(event.key==='Enter') window.verifyTeacherPin()" />
         <p id="pin-error-msg" class="text-xs text-rose-600 font-semibold hidden mb-3">PIN salah.</p>
         <div class="flex justify-end gap-2 mt-4">
           <button onclick="window.closePinModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
@@ -709,7 +709,7 @@
             <div class="md:col-span-4 grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Nama Santri</label>
-                <input type="text" id="quiz-student-name" placeholder="Nama Lengkap..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+                <input type="text" id="quiz-student-name" autocomplete="off" placeholder="Nama Lengkap..." class="..." />
               </div>
               <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
@@ -758,7 +758,7 @@
             </div>
             <div class="lg:col-span-3">
               <label class="block text-xs font-bold text-slate-600 mb-1">Nama Peserta Ujian</label>
-              <input type="text" id="tka-student-name" placeholder="Nama Santri Kelas XI..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+              <input type="text" id="tka-student-name" autocomplete="off" placeholder="Nama Santri Kelas XI..." class="..." />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1">Rombel</label>
@@ -929,7 +929,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-sky-50/50 p-5 rounded-2xl border border-sky-100">
             <div class="md:col-span-5">
               <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Santri *</label>
-              <input type="text" id="tugas-student-name" placeholder="Contoh: Ahmad Fauzan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold" />
+              <input type="text" id="tugas-student-name" autocomplete="off" placeholder="Contoh: Ahmad Fauzan" class="..." />
             </div>
             <div class="md:col-span-3">
               <label class="block text-xs font-bold text-slate-700 mb-1">Kelas / Rombel *</label>
@@ -3443,7 +3443,13 @@ function exitFullscreen() {
   }
 }
 
-      function isExamLocked() { return Boolean(sumatifState.started && !sumatifState.submitted); }
+      function isExamLocked() {
+  return (
+    sumatifState.started === true &&
+    sumatifState.submitted !== true &&
+    !window.isTeacherMode
+  );
+}
 
       // State Laboratorium Virtual Diagram Pencar & Garis Regresi Linear (Bab 4)
       let scatterLabPoints = [
@@ -3577,6 +3583,10 @@ const PetaHalaman = {
 };
       
       function switchTab(tab) {
+  if (tab === "sumatif") {
+    // Pastikan klik tab Tes Sumatif tidak pernah dianggap pelanggaran pindah tab
+    window.allowTemporaryLeave(1500);
+  }
         if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
           showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
           return;
@@ -4969,6 +4979,7 @@ window.allowTemporaryLeave = function (ms = 30000) {
 };
       
       function triggerExamViolation(reasonText) {
+  if (window.ignoreLeaveDetection) return;
         if (!isExamLocked() || !examLockConfig.detectTabSwitch) return;
         const now = Date.now();
         // Debounce 1.2 detik agar event visibilitychange + blur tidak terhitung ganda bersamaan
