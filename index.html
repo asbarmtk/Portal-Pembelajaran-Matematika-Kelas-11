@@ -6948,13 +6948,25 @@ document.addEventListener("click", (e) => {
   if (menu) {
     // 1. Prioritaskan innerText / textContent agar ikon/simbol ikut terbaca
     const teksMentah = menu.innerText || menu.textContent || menu.getAttribute("data-title") || menu.getAttribute("title") || "";
-    
-    // 2. Ganti semua enter (\n) dan spasi ganda menjadi 1 spasi biasa (agar ikon + judul menyatu)
     const namaMenu = teksMentah.replace(/\s+/g, " ").trim();
     
     if (namaMenu) {
-      // Batasi maksimal 60 karakter agar tetap rapi di Spreadsheet
       fiturTerakhirDibuka = namaMenu.slice(0, 60);
+    }
+
+    // 2. Paksa kembali ke Fullscreen saat siswa mengklik tab (misal: Tes Sumatif)
+    // hanya jika siswa sudah login
+    const sudahLogin = typeof getSiswaAktif !== "function" || !!getSiswaAktif();
+    if (sudahLogin && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      jedaDeteksiPelanggaran(1); // jeda 1 detik agar perubahan layar ke fullscreen tidak dianggap pelanggaran
+      const elem = document.documentElement;
+      if (elem.requestFullscreen) {
+        elem.requestFullscreen().catch(() => {});
+      } else if (elem.webkitRequestFullscreen) {
+        elem.webkitRequestFullscreen();
+      } else if (elem.msRequestFullscreen) {
+        elem.msRequestFullscreen();
+      }
     }
   }
 });
@@ -7080,17 +7092,13 @@ function bolehCatatPelanggaran() {
     return false;
   }
 
-  // 2. WAJIB: Jangan hitung pelanggaran jika tidak sedang mengerjakan ujian aktif
-  if (!sedangUjianAktif()) {
-    return false;
-  }
-
-  // 3. Jangan hitung pelanggaran jika sedang dalam masa jeda (upload file / drive / refresh di luar ujian)
+  // 2. Jangan hitung pelanggaran jika sedang dalam masa jeda:
+  // (upload file, buka Google Drive, refresh di luar ujian, atau saat pindah tab internal)
   if (Date.now() < (window.abaikanPelanggaranSampai || 0)) {
     return false;
   }
 
-  // 4. Jeda 1.5 detik agar blur + visibilitychange + resize tidak terhitung ganda
+  // 3. Jeda 1.5 detik agar blur + visibilitychange + resize tidak terhitung ganda
   if (Date.now() - _terakhirCatatPelanggaran < 1500) {
     return false;
   }
