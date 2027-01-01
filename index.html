@@ -6769,7 +6769,8 @@ const KODE_GURU = "150820";    // Password rahasia guru untuk reset jika terkunc
 const STORAGE_KEY = "pelanggaran_tab_siswa";
    
 let jumlahPelanggaranTab = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10);
-
+let pelanggaranTerakhir = ""; // Menyimpan jenis pelanggaran terakhir
+    
 function buatAtauTampilkanOverlay() {
   let overlay = document.getElementById("antiCheatOverlay");
   if (!overlay) {
@@ -6814,7 +6815,7 @@ function buatAtauTampilkanOverlay() {
         Terdeteksi keluar dari halaman website.<br>
         Pelanggaran ke-<b>${jumlahPelanggaranTab}</b> dari <b>${BATAS_PELANGGARAN}</b> (sisa toleransi: ${sisa} kali).
       </p>
-      <button onclick="document.getElementById('antiCheatOverlay').style.display='none'"
+      <button onclick="window.kembaliKeFullscreen()"
         style="padding:10px 22px; background:#0284c7; color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold;">
         Kembali Mengerjakan
       </button>
@@ -6823,30 +6824,100 @@ function buatAtauTampilkanOverlay() {
   overlay.style.display = "flex";
 }
 
-function catatPelanggaran() {
+// === KODE 2 DITARUH LANGSUNG DI SINI ===
+window.kembaliKeFullscreen = function (kirimLog = true) {
+  // Hanya kirim laporan "Kembali Mengerjakan" jika dipanggil oleh klik siswa (kirimLog === true)
+  if (kirimLog) {
+    const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+    const namaSiswaKirim = (
+      (typeof namaAktif !== "undefined" && namaAktif) ||
+      document.getElementById("tka-student-name")?.value ||
+      "Tanpa Nama"
+    ).trim();
+
+    const jenisSumber = pelanggaranTerakhir || "Pindah Tab / Kehilangan Fokus";
+    const teksKembali = `${jenisSumber} - Kembali Mengerjakan`;
+
+    // 1. Kirim ke Sheet Laporan Pelanggaran
+    kirimPelanggaranKeSheet(
+      namaSiswaKirim,
+      fiturTerakhirDibuka,
+      jumlahPelanggaranTab,
+      teksKembali
+    );
+
+    // 2. Kirim ke Sheet Log Aktivitas
+    if (typeof kirimLogAktivitas === "function") {
+      kirimLogAktivitas(
+        "Pengawas Sistem",
+        `Siswa kembali ke website - ${fiturTerakhirDibuka}`,
+        "Kembali Mengerjakan"
+      );
+    }
+  }
+
+  // Tutup overlay
+  const overlay = document.getElementById("antiCheatOverlay");
+  if (overlay) overlay.style.display = "none";
+
+  // Masuk kembali ke mode Fullscreen (support Chrome, Edge, Firefox, Safari)
+  const elem = document.documentElement;
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    } else if (elem.msRequestFullscreen) {
+      elem.msRequestFullscreen();
+    }
+  }
+};
+    
+function catatPelanggaran(jenisPelanggaran = "Pindah Tab / Kehilangan Fokus") {
   if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
     buatAtauTampilkanOverlay();
     return;
   }
+
   jumlahPelanggaranTab++;
   localStorage.setItem(STORAGE_KEY, String(jumlahPelanggaranTab));
 
-  // Ambil nama siswa dari sesi login & judul halaman saat ini
-  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
-  const judulTabAktif = document.title || window.location.pathname;
+  // Simpan jenis pelanggaran untuk dipakai saat tombol "Kembali Mengerjakan" diklik
+  pelanggaranTerakhir = jenisPelanggaran;
 
-  // Kirim ke Google Spreadsheet
+  const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
   const namaSiswaKirim = (
-  (typeof namaAktif !== "undefined" && namaAktif) ||
-  document.getElementById("tka-student-name")?.value ||
-  "Tanpa Nama"
-).trim();
-  
-kirimPelanggaranKeSheet(namaSiswaKirim, fiturTerakhirDibuka, jumlahPelanggaranTab);
-  
+    (typeof namaAktif !== "undefined" && namaAktif) ||
+    document.getElementById("tka-student-name")?.value ||
+    "Tanpa Nama"
+  ).trim();
+
+  // Tentukan keterangan status untuk pelanggaran ke-1 vs ke-2 (terkunci)
+  const isTerkunci = jumlahPelanggaranTab >= BATAS_PELANGGARAN;
+  const statusJenisPelanggaran = isTerkunci
+    ? `${jenisPelanggaran} - Akses Terkunci`
+    : jenisPelanggaran; // Pelanggaran ke-1: kirim jenis pelanggaran saja
+
+  // 1. Kirim ke Sheet Laporan Pelanggaran
+  kirimPelanggaranKeSheet(
+    namaSiswaKirim,
+    fiturTerakhirDibuka,
+    jumlahPelanggaranTab,
+    statusJenisPelanggaran
+  );
+
+  // 2. Kirim ke Sheet Log Aktivitas
+  if (typeof kirimLogAktivitas === "function") {
+    kirimLogAktivitas(
+      "Pengawas Sistem",
+      `Pelanggaran ke-${jumlahPelanggaranTab}: ${jenisPelanggaran}`,
+      isTerkunci ? "Akses Terkunci" : `Peringatan (${jumlahPelanggaranTab}/${BATAS_PELANGGARAN})`
+    );
+  }
+
   buatAtauTampilkanOverlay();
 }
-
+    
     // Menyimpan nama fitur navigasi terakhir yang dibuka
 let fiturTerakhirDibuka = "Halaman Utama";
 
@@ -6854,8 +6925,8 @@ let fiturTerakhirDibuka = "Halaman Utama";
 document.addEventListener("click", (e) => {
   const menu = e.target.closest("nav a, nav button, .nav-item, .nav-link, .tab-btn, [data-tab]");
   if (menu) {
-    // 1. Ambil atribut data-title/title/aria-label jika ada, jika tidak ambil seluruh teks
-    const teksMentah = menu.getAttribute("data-title") || menu.getAttribute("title") || menu.innerText || menu.textContent || "";
+    // 1. Prioritaskan innerText / textContent agar ikon/simbol ikut terbaca
+    const teksMentah = menu.innerText || menu.textContent || menu.getAttribute("data-title") || menu.getAttribute("title") || "";
     
     // 2. Ganti semua enter (\n) dan spasi ganda menjadi 1 spasi biasa (agar ikon + judul menyatu)
     const namaMenu = teksMentah.replace(/\s+/g, " ").trim();
@@ -6870,7 +6941,7 @@ document.addEventListener("click", (e) => {
     // === KIRIM LAPORAN PELANGGARAN KE GOOGLE SPREADSHEET ===
  const URL_SPREADSHEET = "https://script.google.com/macros/s/AKfycbyckHHjbINSn3EuCT2jO86ZufszkLKge9QJ5PWStMpHH0NWIqF1vC9zgsLpS0BIS48/exec";
     
-    function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah) {
+    function kirimPelanggaranKeSheet(namaSiswa, judulTab, jumlah, jenisPelanggaran) {
   if (!URL_SPREADSHEET) return;
 
   const waktuSekarang = new Date().toLocaleString("id-ID", {
@@ -6882,11 +6953,14 @@ document.addEventListener("click", (e) => {
     second: "2-digit"
   });
 
+  // Disesuaikan 100% dengan if (data.isViolationReport) di Apps Script Anda
   const payload = JSON.stringify({
-    waktu: waktuSekarang,
-    nama: namaSiswa || "Tanpa Nama",
-    tab: judulTab || "-",
-    jumlah: jumlah || 0
+    isViolationReport: true,
+    tanggalWaktu: waktuSekarang,
+    namaSiswa: namaSiswa || "Tanpa Nama",
+    fiturTerakhir: judulTab || "-",
+    jumlahPelanggaran: jumlah || 0,
+    jenisPelanggaran: jenisPelanggaran || "Lainnya"
   });
 
   const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
@@ -6907,10 +6981,38 @@ document.addEventListener("click", (e) => {
 window.resetPelanggaranGuru = function () {
   const input = document.getElementById("inputKodeGuru");
   if (input && input.value === KODE_GURU) {
+    // 1. Reset hitungan ke 0
     jumlahPelanggaranTab = 0;
+    pelanggaranTerakhir = "";
     localStorage.setItem(STORAGE_KEY, "0");
-    const overlay = document.getElementById("antiCheatOverlay");
-    if (overlay) overlay.style.display = "none";
+
+    // 2. Ambil nama siswa aktif
+    const namaAktif = typeof getSiswaAktif === "function" ? getSiswaAktif() : "Belum Login";
+    const namaSiswaKirim = (
+      (typeof namaAktif !== "undefined" && namaAktif) ||
+      document.getElementById("tka-student-name")?.value ||
+      "Tanpa Nama"
+    ).trim();
+
+    // 3. Kirim ke Sheet Laporan Pelanggaran (jumlah = 0)
+    kirimPelanggaranKeSheet(
+      namaSiswaKirim,
+      fiturTerakhirDibuka,
+      0,
+      "Akses Dibuka oleh Guru - Pelanggaran Direset"
+    );
+
+    // 4. Kirim ke Sheet Log Aktivitas
+    if (typeof kirimLogAktivitas === "function") {
+      kirimLogAktivitas(
+        "Pengawas Sistem",
+        `Akses terkunci dibuka oleh guru - ${fiturTerakhirDibuka}`,
+        "Akses Dibuka (Reset: 0)"
+      );
+    }
+
+    // 5. Tutup overlay & kembali fullscreen TANPA mengirim log "Kembali Mengerjakan"
+    window.kembaliKeFullscreen(false);
   } else {
     alert("Kode guru salah!");
   }
@@ -6922,194 +7024,121 @@ if (jumlahPelanggaranTab >= BATAS_PELANGGARAN) {
   if (document.readyState !== "loading") buatAtauTampilkanOverlay();
 }
 
-// === FLAG & HELPER PENGECUALIAN ===
-window.ignoreLeaveDetection = false;
-window.ignoreLeaveTimer = null;
-window.isRefreshing = false;
+// Status jeda sementara untuk upload file / buka Google Drive / refresh di luar ujian
+window.abaikanPelanggaranSampai = 0;
 
-window.allowTemporaryLeave = function(durationMs = 30000) {
-  window.ignoreLeaveDetection = true;
-  if (window.ignoreLeaveTimer) clearTimeout(window.ignoreLeaveTimer);
-  window.ignoreLeaveTimer = setTimeout(() => {
-    window.ignoreLeaveDetection = false;
-  }, durationMs);
-};
+function jedaDeteksiPelanggaran(detik = 60) {
+  window.abaikanPelanggaranSampai = Date.now() + detik * 1000;
+}
 
-// Tandai sedang refresh agar tidak dianggap pelanggaran saat di luar ujian
-window.addEventListener("beforeunload", () => {
-  if (typeof isExamLocked === "function" ? !isExamLocked() : true) {
-    window.isRefreshing = true;
-  }
-});
+// Fungsi cek apakah siswa sedang berada di tab ujian (Kuis / Tes Sumatif)
+function sedangUjianAktif() {
+  const tabKuis = document.getElementById("tab-kuis");
+  const tabSumatif = document.getElementById("tab-sumatif");
 
-function acknowledgeExamViolation() {
-        const vModal = document.getElementById("exam-violation-modal");
-        if (vModal) {
-          vModal.classList.add("hidden");
-          vModal.classList.remove("flex");
-        }
-        enterExamFullscreenSafely();
-      }
+  const kuisTerbuka = tabKuis && !tabKuis.classList.contains("hidden");
+  const sumatifTerbuka = tabSumatif && !tabSumatif.classList.contains("hidden");
 
-      // =========================================================================
-      // DETEKSI PINDAH TAB, SPLIT-SCREEN & JENDELA CHROME BARU (UJIAN & NON-UJIAN)
-      // =========================================================================
-      let lastGlobalLeaveAlert = 0;
-      let isSplitScreenWarned = false;
+  return kuisTerbuka || sumatifTerbuka;
+}
 
-      function handleActivityLeave(reasonText, logStatusText) {
-        // 1. Jangan hitung jika siswa belum login
-        if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
-          return;
-        }
-        // 2. Kecualikan saat refresh halaman di luar ujian
-        if (window.isRefreshing) {
-          return;
-        }
-        // 3. Kecualikan saat memilih file tugas atau membuka Google Drive
-        if (window.ignoreLeaveDetection) {
-          return;
-        }
-
-        const now = Date.now();
-        // Debounce agar event blur + visibilitychange + resize tidak terhitung ganda
-        if (now - lastGlobalLeaveAlert < 1800) return;
-        lastGlobalLeaveAlert = now;
-
-        // Jika fungsi catatPelanggaran() dari kode Anda tersedia, jalankan
-        if (typeof catatPelanggaran === "function") {
-          catatPelanggaran();
-        }
-
-        // 1. Jika sedang ujian TKA berlangsung -> hitung sebagai pelanggaran ujian
-        if (typeof isExamLocked === "function" && isExamLocked()) {
-          if (typeof kirimLogAktivitas === "function") {
-            kirimLogAktivitas("Pelanggaran Ujian TKA", reasonText, `Ujian (${sumatifState.violations + 1}/${examLockConfig.maxViolations})`);
-          }
-          if (typeof triggerExamViolation === "function") triggerExamViolation(reasonText);
-          return;
-        }
-
-        // 2. Jika TIDAK sedang ujian -> tetap catat log & tampilkan peringatan
-        if (typeof kirimLogAktivitas === "function") {
-          kirimLogAktivitas("Aktivitas Layar", reasonText, logStatusText || "Peringatan Split-Screen / Jendela Baru");
-        }
-        if (typeof playViolationBeep === "function") playViolationBeep();
-        if (typeof showToast === "function") showToast(`⚠️ ${reasonText}`, "🚨");
-      }
-
-      // === DETEKSI PINDAH TAB / MINIMIZE DI SEMUA TAB ===
-document.addEventListener("visibilitychange", () => {
-  // 1. Jangan hitung jika siswa belum login
+// Fungsi bantu agar tidak double-count saat beberapa event terpicu bersamaan
+let _terakhirCatatPelanggaran = 0;
+function bolehCatatPelanggaran() {
+  // Jangan hitung pelanggaran jika siswa belum login
   if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
-    return;
+    return false;
   }
 
-  // 2. Kecualikan saat refresh halaman di luar ujian
-  if (window.isRefreshing) {
-    return;
+  // Jangan hitung pelanggaran jika sedang dalam masa jeda:
+  // (refresh di luar ujian, pilih file tugas, atau buka Google Drive)
+  if (Date.now() < (window.abaikanPelanggaranSampai || 0)) {
+    return false;
   }
 
-  // 3. Kecualikan saat memilih file tugas atau membuka Google Drive / Link
-  if (window.ignoreLeaveDetection) {
-    return;
+  // Jeda 1.5 detik agar blur + visibilitychange + resize tidak terhitung ganda
+  if (Date.now() - _terakhirCatatPelanggaran < 1500) {
+    return false;
   }
 
-  // Di semua tab (Materi, Rekap, Tugas, dll.), tetap catat pelanggaran
+  _terakhirCatatPelanggaran = Date.now();
+  return true;
+}
+
+// 1. Penanda saat halaman akan di-refresh / ditutup
+window.addEventListener("beforeunload", () => {
+  // Jika refresh dilakukan DI LUAR tab ujian (Kuis / Sumatif),
+  // beri jeda 10 detik agar visibilitychange tidak mencatatnya sebagai pelanggaran
+  if (!sedangUjianAktif()) {
+    jedaDeteksiPelanggaran(10);
+  }
+});
+
+// 2. Deteksi saat siswa berpindah tab atau minimize browser
+let tabBlurTimer = null;
+document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
-    handleActivityLeave(
-      "Terdeteksi berpindah tab browser atau membuka aplikasi lain!",
-      "Pindah Tab (Non-Ujian)"
-    );
+    clearTimeout(tabBlurTimer); // cegah timer menumpuk
+    // Langsung catat atau tunggu sebentar jika memang mau ada toleransi
+    if (bolehCatatPelanggaran()) {
+      catatPelanggaran("Pindah Tab / Minimize");
+    }
   } else {
-    // Saat kembali ke website, reset izin sementara setelah 1 detik
-    setTimeout(() => {
-      window.ignoreLeaveDetection = false;
-    }, 1000);
+    clearTimeout(tabBlurTimer);
   }
 });
 
-// Deteksi membuka jendela Google Chrome baru / klik aplikasi di sebelah (split-screen)
+// 3. Deteksi saat siswa membuka jendela Chrome baru / klik aplikasi lain
 window.addEventListener("blur", () => {
+  // Tunggu 150ms: jika ternyata document.hidden === true,
+  // biarkan #2 (visibilitychange) yang mencatat sebagai "Pindah Tab / Minimize"
   setTimeout(() => {
-    if (!document.hasFocus()) {
-      handleActivityLeave(
-        "Terdeteksi membuka jendela Google Chrome baru atau memindahkan fokus keluar dari website!",
-        "Keluar Fokus / Jendela Baru (Non-Ujian)"
-      );
+    if (!document.hidden && bolehCatatPelanggaran()) {
+      catatPelanggaran("Membuka jendela Google Chrome baru / klik aplikasi lain");
     }
-  }, 250);
+  }, 150);
 });
 
-// === [BARU] 1. PENGECUALIAN SAAT KLIK LINK DI WEBSITE ===
-document.addEventListener(
-  "click",
-  (e) => {
-    const target = e.target.closest("a, button, [role='button'], [data-allow-leave]");
-    if (!target) return;
+// 4. Deteksi saat siswa membagi dua layar (split-screen) / memperkecil jendela browser
+let _timerCekResize = null;
+window.addEventListener("resize", () => {
+  clearTimeout(_timerCekResize);
+  _timerCekResize = setTimeout(() => {
+    const lebarLayar = window.screen.availWidth || window.screen.width;
+    const tinggiLayar = window.screen.availHeight || window.screen.height;
 
-    const href = (target.getAttribute("href") || "").trim();
-    const text = (target.textContent || "").toLowerCase();
-    const isLinkElement =
-      target.tagName === "A" ||
-      (href && href !== "#" && !href.startsWith("javascript:")) ||
-      text.includes("link") ||
-      target.hasAttribute("data-allow-leave");
+    // Dianggap split-screen jika lebar < 85% atau tinggi < 80% dari layar penuh
+    const isSplitScreen =
+      window.innerWidth < lebarLayar * 0.85 ||
+      window.innerHeight < tinggiLayar * 0.80;
 
-    if (isLinkElement) {
-      window.ignoreLeaveDetection = true;
-      clearTimeout(window._ignoreLeaveTimer);
-      // Beri jeda 5 detik agar membuka tab baru/Drive tidak terhitung pelanggaran
-      window._ignoreLeaveTimer = setTimeout(() => {
-        window.ignoreLeaveDetection = false;
-      }, 5000);
+    if (isSplitScreen && bolehCatatPelanggaran()) {
+      catatPelanggaran("Split-screen / Memperkecil jendela browser"); // <--- Jenis pelanggaran ditambahkan
     }
-  },
-  true
-);
+  }, 400);
+});
 
-// === [BARU] 2. DETEKSI TOMBOL / SHORTCUT SPLIT-SCREEN ===
-window.addEventListener("keydown", (e) => {
-  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) return;
+// 5. Deteksi saat siswa keluar dari mode Fullscreen (Esc / tombol X)
+function cekKeluarFullscreen() {
+  const isFullscreen = !!(
+    document.fullscreenElement || document.webkitFullscreenElement
+  );
 
-  const isWinKey = e.metaKey; // Tombol Windows / Command
-  const isArrow = e.key === "ArrowLeft" || e.key === "ArrowRight";
-
-  if (isWinKey && isArrow) {
-    handleActivityLeave(
-      "Terdeteksi menekan tombol pintasan Split-Screen (Win + Panah)!",
-      "Tombol Split-Screen (Non-Ujian)"
-    );
+  // Abaikan jika keluar fullscreen memang perintah sistem (misal: klik Logout / exitFullscreen())
+  if (typeof sedangMeninggalkanFullscreenOlehSistem !== "undefined" && sedangMeninggalkanFullscreenOlehSistem) {
+    return;
   }
-});
 
-// === [DIPERBARUI] 3. DETEKSI PERUBAHAN UKURAN LAYAR (SPLIT-SCREEN) ===
-function checkSplitScreenViolation() {
-  if (typeof getSiswaAktif === "function" && !getSiswaAktif()) return;
-  if (window.ignoreLeaveDetection) return;
-
-  const screenW = window.screen.availWidth || window.screen.width;
-  const winW = window.outerWidth || window.innerWidth;
-  // Hanya aktif pada layar desktop/tablet lebar (> 900px) agar HP normal tidak terkena
-  const isDesktopScreen = screenW >= 900;
-  // Dianggap split-screen jika lebar jendela kurang dari 80% layar penuh
-  const isSplitNow = isDesktopScreen && winW < screenW * 0.8;
-
-  if (isSplitNow && !isSplitScreenWarned) {
-    isSplitScreenWarned = true;
-    handleActivityLeave(
-      "Terdeteksi membagi dua layar (Split-Screen)! Harap maksimalkan kembali jendela browser.",
-      "Split-Screen Terdeteksi (Non-Ujian)"
-    );
-  } else if (!isSplitNow) {
-    isSplitScreenWarned = false;
+  // Jika tidak lagi fullscreen (dan lolos filter login / jeda / anti double-count), hitung 1 pelanggaran
+  if (!isFullscreen && bolehCatatPelanggaran()) {
+    catatPelanggaran("Keluar mode fullscreen"); // <--- Jenis pelanggaran ditambahkan
   }
 }
 
-window.addEventListener("resize", () => {
-  clearTimeout(window._resizeCheckTimer);
-  window._resizeCheckTimer = setTimeout(checkSplitScreenViolation, 200);
-});
+document.addEventListener("fullscreenchange", cekKeluarFullscreen);
+document.addEventListener("webkitfullscreenchange", cekKeluarFullscreen);  
+  </script>
+  <script>
     
 // === SISTEM LOGIN SISWA (NAMA BEBAS + KELAS + PASSWORD KHUSUS KELAS) ===
 const PASSWORD_KELAS = "MTK11AB"; // <-- Ganti dengan password/token khusus Anda
