@@ -7275,6 +7275,8 @@ window.prosesLoginSiswa = function () {
   if (loginOverlay) loginOverlay.style.display = "none";
   tampilkanTombolLogout(nama, kelas);
 
+  // Langsung panggil switchTab("home") agar log yang terkirim
+  // otomatis sesuai PetaHalaman["home"]: "Halaman Utama" | "Membuka Beranda"
   if (typeof switchTab === "function") {
     switchTab("home");
   } else if (typeof window.kirimLogAktivitas === "function") {
