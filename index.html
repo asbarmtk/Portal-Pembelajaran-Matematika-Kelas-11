@@ -228,6 +228,10 @@
         page-break-inside: avoid !important;
         break-inside: avoid !important;
       }
+      .pin-masked {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
     }
   </style>
 </head>
@@ -307,7 +311,7 @@
         <p class="text-xs text-slate-600 mb-3 leading-relaxed">
           Masukkan PIN Guru untuk mengaktifkan pengeditan halaman utama, penyuntingan modul/bahan ajar/LKPD, bank soal kuis & tes sumatif, serta unggah file dokumen (Default PIN: <span class="font-mono font-bold text-pesantren-800">111111</span> atau <span class="font-mono font-bold text-pesantren-800">150820</span>).
         </p>
-        <input type="password" id="teacher-pin-input" autocomplete="new-password" name="pin_guru_tidak_simpan" maxlength="10" placeholder="Masukkan PIN Guru..." class="..." onkeydown="if(event.key==='Enter') window.verifyTeacherPin()" />
+        <input type="text" id="teacher-pin-input" autocomplete="off" data-lpignore="true" name="pin_guru_tidak_simpan" maxlength="10" placeholder="Masukkan PIN Guru..." class="pin-masked w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm mb-2" onkeydown="if(event.key==='Enter') window.verifyTeacherPin()" />
         <p id="pin-error-msg" class="text-xs text-rose-600 font-semibold hidden mb-3">PIN salah.</p>
         <div class="flex justify-end gap-2 mt-4">
           <button onclick="window.closePinModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Batal</button>
@@ -3583,15 +3587,15 @@ const PetaHalaman = {
 };
       
       function switchTab(tab) {
-  if (tab === "sumatif") {
-    // Pastikan klik tab Tes Sumatif tidak pernah dianggap pelanggaran pindah tab
-    window.allowTemporaryLeave(1500);
+  // Jika mengklik tab Tes Sumatif di luar ujian, jangan pernah hitung pelanggaran
+  if (tab === "sumatif" && !isExamLocked()) {
+    window.allowTemporaryLeave(2000);
   }
-        if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
-          showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
-          return;
-        }
-        state.activeTab = tab;
+  if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
+    showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
+    return;
+  }
+  state.activeTab = tab;
         ["home", "perangkat", "kuis", "sumatif", "rekap", "tugas"].forEach(t => {
           const sec = document.getElementById(`tab-${t}`);
           const nav = document.getElementById(`nav-${t}`);
@@ -6536,14 +6540,15 @@ document.addEventListener("visibilitychange", () => {
 
 // 2. Deteksi kehilangan fokus jendela (Alt+Tab / klik aplikasi lain)
 window.addEventListener("blur", () => {
-  // Jika yang diklik adalah link (<a>) di dalam halaman/tab website, abaikan
+  // Abaikan jika ujian belum dimulai
+  if (!isExamLocked() || window.ignoreLeaveDetection) return;
+
+  // Abaikan jika yang diklik adalah tombol/link di dalam halaman
   const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : "";
   if (activeTag === "a" || activeTag === "button") return;
 
-  if (isExamLocked() && !window.ignoreLeaveDetection) {
-    triggerExamViolation("Keluar dari fokus jendela ujian");
-    saveExamLockSession();
-  }
+  triggerExamViolation("Keluar dari fokus jendela ujian");
+  saveExamLockSession();
 });
 
       // 3. Deteksi menekan tombol ESC atau F5 / Ctrl+R (Refresh)
@@ -6809,7 +6814,7 @@ function buatAtauTampilkanOverlay() {
         Silakan lapor ke guru untuk membuka kunci.
       </p>
       <div style="display:flex; gap:8px; justify-content:center;">
-        <input id="inputKodeGuru" type="password" placeholder="Kode Guru..."
+        <input id="inputKodeGuru" type="text" autocomplete="off" data-lpignore="true" class="pin-masked" placeholder="Kode Guru..."
           style="padding:8px 12px; border-radius:6px; border:1px solid #475569; color:#0f172a; width:150px;">
         <button onclick="window.resetPelanggaranGuru()"
           style="padding:8px 16px; background:#10b981; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
