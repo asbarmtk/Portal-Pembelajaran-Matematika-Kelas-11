@@ -7255,10 +7255,13 @@ window.prosesLoginSiswa = function () {
   }
 
   // 👉 AKTIFKAN FULLSCREEN OTOMATIS SAAT LOGIN BERHASIL
-  if (typeof window.enterFullscreen === "function") {
-    window.enterFullscreen();
-  } else if (typeof enterFullscreen === "function") {
-    enterFullscreen();
+  const docEl = document.documentElement;
+  if (docEl.requestFullscreen) {
+    docEl.requestFullscreen().catch(() => {});
+  } else if (docEl.webkitRequestFullscreen) {
+    docEl.webkitRequestFullscreen();
+  } else if (docEl.msRequestFullscreen) {
+    docEl.msRequestFullscreen();
   }
 
   localStorage.setItem(LOGIN_STORAGE_KEY, nama);
