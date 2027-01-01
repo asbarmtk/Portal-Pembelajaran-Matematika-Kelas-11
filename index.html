@@ -7254,6 +7254,13 @@ window.prosesLoginSiswa = function () {
     return;
   }
 
+  // 👉 AKTIFKAN FULLSCREEN OTOMATIS SAAT LOGIN BERHASIL
+  if (typeof window.enterFullscreen === "function") {
+    window.enterFullscreen();
+  } else if (typeof enterFullscreen === "function") {
+    enterFullscreen();
+  }
+
   localStorage.setItem(LOGIN_STORAGE_KEY, nama);
   localStorage.setItem(KELAS_STORAGE_KEY, kelas);
   localStorage.setItem("studentName", nama);
@@ -7269,12 +7276,20 @@ window.prosesLoginSiswa = function () {
     window.kirimLogAktivitas("Halaman Utama", "Baru Login");
   }
 };
-
+    
 // === 1. SAAT KLIK TOMBOL LOGOUT ===
 window.logoutSiswa = function () {
-  // Isi parameter ke-3 dengan "Sudah Logout" (SEBELUM localStorage dihapus)
   if (typeof window.kirimLogAktivitas === "function") {
     window.kirimLogAktivitas("Halaman Utama", "Klik Tombol Logout", "Sudah Logout");
+  }
+
+  // 👉 KELUAR DARI FULLSCREEN SAAT LOGOUT
+  if (document.fullscreenElement) {
+    if (typeof window.exitFullscreen === "function") {
+      window.exitFullscreen();
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   }
 
   localStorage.removeItem(LOGIN_STORAGE_KEY);
