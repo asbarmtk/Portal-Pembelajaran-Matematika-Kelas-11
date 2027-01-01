@@ -762,7 +762,7 @@
             </div>
             <div class="lg:col-span-3">
               <label class="block text-xs font-bold text-slate-600 mb-1">Nama Peserta Ujian</label>
-              <input type="text" id="tka-student-name" autocomplete="off" placeholder="Nama Santri Kelas XI..." class="..." />
+              <input type="text" id="tka-student-name" autocomplete="off" placeholder="Nama Lengkap..." class="..." />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1">Rombel</label>
@@ -7053,6 +7053,7 @@ function jedaDeteksiPelanggaran(detik = 60) {
 }
 
 // Fungsi cek apakah siswa sedang berada di tab ujian (Kuis / Tes Sumatif)
+// Fungsi cek apakah siswa benar-benar sedang mengerjakan ujian (Kuis / Tes Sumatif)
 function sedangUjianAktif() {
   const tabKuis = document.getElementById("tab-kuis");
   const tabSumatif = document.getElementById("tab-sumatif");
@@ -7060,24 +7061,36 @@ function sedangUjianAktif() {
   const kuisTerbuka = tabKuis && !tabKuis.classList.contains("hidden");
   const sumatifTerbuka = tabSumatif && !tabSumatif.classList.contains("hidden");
 
-  return kuisTerbuka || sumatifTerbuka;
+  // Khusus Tes Sumatif: pastikan tombol "Mulai Ujian" sudah diklik dan belum disubmit
+  if (sumatifTerbuka) {
+    if (typeof isExamLocked === "function") {
+      return isExamLocked();
+    }
+    return false;
+  }
+
+  return kuisTerbuka;
 }
 
-// Fungsi bantu agar tidak double-count saat beberapa event terpicu bersamaan
+// Fungsi bantu agar tidak double-count & tidak salah tangkap di luar ujian
 let _terakhirCatatPelanggaran = 0;
 function bolehCatatPelanggaran() {
-  // Jangan hitung pelanggaran jika siswa belum login
+  // 1. Jangan hitung pelanggaran jika siswa belum login
   if (typeof getSiswaAktif === "function" && !getSiswaAktif()) {
     return false;
   }
 
-  // Jangan hitung pelanggaran jika sedang dalam masa jeda:
-  // (refresh di luar ujian, pilih file tugas, atau buka Google Drive)
+  // 2. WAJIB: Jangan hitung pelanggaran jika tidak sedang mengerjakan ujian aktif
+  if (!sedangUjianAktif()) {
+    return false;
+  }
+
+  // 3. Jangan hitung pelanggaran jika sedang dalam masa jeda (upload file / drive / refresh di luar ujian)
   if (Date.now() < (window.abaikanPelanggaranSampai || 0)) {
     return false;
   }
 
-  // Jeda 1.5 detik agar blur + visibilitychange + resize tidak terhitung ganda
+  // 4. Jeda 1.5 detik agar blur + visibilitychange + resize tidak terhitung ganda
   if (Date.now() - _terakhirCatatPelanggaran < 1500) {
     return false;
   }
@@ -7085,7 +7098,7 @@ function bolehCatatPelanggaran() {
   _terakhirCatatPelanggaran = Date.now();
   return true;
 }
-
+    
 // 1. Penanda saat halaman akan di-refresh / ditutup
 window.addEventListener("beforeunload", () => {
   // Jika refresh dilakukan DI LUAR tab ujian (Kuis / Sumatif),
