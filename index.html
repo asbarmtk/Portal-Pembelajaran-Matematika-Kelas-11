@@ -7275,10 +7275,11 @@ window.prosesLoginSiswa = function () {
   if (loginOverlay) loginOverlay.style.display = "none";
   tampilkanTombolLogout(nama, kelas);
 
-  if (typeof window.kirimLogAktivitas === "function") {
-    window.kirimLogAktivitas("Halaman Utama", "Baru Login");
+  if (typeof switchTab === "function") {
+    switchTab("home");
+  } else if (typeof window.kirimLogAktivitas === "function") {
+    window.kirimLogAktivitas("Halaman Utama", "Membuka Beranda", "Sedang Login");
   }
-};
     
 // === 1. SAAT KLIK TOMBOL LOGOUT ===
 window.logoutSiswa = function () {
