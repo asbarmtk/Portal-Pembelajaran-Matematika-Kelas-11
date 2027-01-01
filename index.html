@@ -428,8 +428,8 @@
           <button onclick="window.switchTab('kuis')" id="nav-kuis" class="nav-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pesantren-800/85 text-sky-100 hover:bg-pesantren-700 border border-white/10 transition-all">
             <span>✍️</span> Kuis Matematika
           </button>
-          <button onclick="window.switchTab('sumatif')" id="nav-sumatif" class="nav-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pesantren-800/85 text-sky-100 hover:bg-pesantren-700 border border-white/10 transition-all">
-            <span>🎓</span> Tes Sumatif
+          <button onclick="handleSumatifTabClick()" id="nav-sumatif" class="nav-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pesantren-800/85 text-sky-100 hover:bg-pesantren-700 border border-white/10 transition-all">
+          <span>🎓</span> Tes Sumatif
           </button>
           <button onclick="window.switchTab('rekap')" id="nav-rekap" class="nav-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-pesantren-800/85 text-sky-100 hover:bg-pesantren-700 border border-white/10 transition-all">
             <span>📊</span> Rekap Nilai & Arsip
@@ -3587,10 +3587,12 @@ const PetaHalaman = {
 };
       
       function switchTab(tab) {
-  // Jika mengklik tab Tes Sumatif di luar ujian, jangan pernah hitung pelanggaran
-  if (tab === "sumatif" && !isExamLocked()) {
-    window.allowTemporaryLeave(2000);
+  // Jika sudah di tab sumatif dan pengguna mengklik tab sumatif lagi, abaikan saja
+  if (isExamLocked() && tab === "sumatif") {
+    return;
   }
+
+  // Blokir perpindahan ke tab lain saat ujian berlangsung (tanpa menambah pelanggaran)
   if (isExamLocked() && examLockConfig.lockPortal && tab !== "sumatif") {
     showToast("🔒 Ujian sedang berlangsung! Selesaikan dan kumpulkan jawaban terlebih dahulu.", "🚨");
     return;
@@ -4981,6 +4983,13 @@ window.allowTemporaryLeave = function (ms = 30000) {
     window.ignoreLeaveDetection = false;
   }, ms);
 };
+
+      function handleSumatifTabClick() {
+  if (typeof window.allowTemporaryLeave === "function") {
+    window.allowTemporaryLeave(1000);
+  }
+  window.switchTab("sumatif");
+}
       
       function triggerExamViolation(reasonText) {
   if (window.ignoreLeaveDetection) return;
