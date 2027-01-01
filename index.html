@@ -4959,19 +4959,25 @@ function getQuizQuestionsForMeeting(meetingId) {
   } catch (e) {}
 }
 
-      function releaseExamLockdown() {
-        syncExamLockdownUI();
-        const vModal = document.getElementById("exam-violation-modal");
-        if (vModal) {
-          vModal.classList.add("hidden");
-          vModal.classList.remove("flex");
-        }
-        try {
-          if (document.fullscreenElement && document.exitFullscreen) {
-            document.exitFullscreen().catch(() => {});
-          }
-        } catch (e) {}
+      function releaseExamLockdown(forceExitFullscreen = false) {
+  syncExamLockdownUI();
+  const vModal = document.getElementById("exam-violation-modal");
+  if (vModal) {
+    vModal.classList.add("hidden");
+    vModal.classList.remove("flex");
+  }
+  // Hanya keluar fullscreen jika memang diperintahkan (misal setelah ujian dikumpulkan)
+  if (forceExitFullscreen) {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        sedangMeninggalkanFullscreenOlehSistem = true;
+        jedaDeteksiPelanggaran(2); // Beri jeda 2 detik agar tidak terhitung pelanggaran
+        document.exitFullscreen().catch(() => {});
+        setTimeout(() => { sedangMeninggalkanFullscreenOlehSistem = false; }, 1500);
       }
+    } catch (e) {}
+  }
+}
 
 window.ignoreLeaveDetection = false;
 let tempLeaveTimer = null;
@@ -5120,13 +5126,13 @@ window.allowTemporaryLeave = function (ms = 30000) {
       }
 
       function resetSumatifToIntro() {
-        clearInterval(sumatifState.timerId);
-        sumatifState.started = false;
-        sumatifState.submitted = false;
-        sumatifState.violations = 0;
-        releaseExamLockdown();
-        renderSumatifWorkspace();
-      }
+  clearInterval(sumatifState.timerId);
+  sumatifState.started = false;
+  sumatifState.submitted = false;
+  sumatifState.violations = 0;
+  releaseExamLockdown(false); // false = jangan paksa keluar fullscreen
+  renderSumatifWorkspace();
+}
 
       function toggleSumatifEditMode() {
         state.sumatifEditMode = !state.sumatifEditMode;
@@ -5358,7 +5364,7 @@ async function startSumatifSession() {
         sumatifState.submitted = true;
 
         // Lepaskan penguncian fitur portal & layar penuh secara otomatis
-        releaseExamLockdown();
+        releaseExamLockdown(true); // true = keluar fullscreen karena ujian selesai
 
         const lockdownStatus = isAuto
           ? (autoReason || "Dikumpulkan Otomatis oleh Pengawas Ujian")
